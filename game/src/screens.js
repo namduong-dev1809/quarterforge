@@ -100,7 +100,7 @@ export function ledgerScreen(S, report, final) {
     </div>
     ${av.length ? `<div class="avoid"><b>AVOIDABLE: ${av[0].text}. About ${money(av[0].amount)} lost.</b>
       <ul>${av.slice(1, 4).map((a) => `<li>${a.text}: ${money(a.amount)}</li>`).join('')}</ul></div>` : '<div class="avoid" style="border-color:#2f9d6a;background:#e3f6ea"><b style="color:#1f7a4c">A clean month: nothing obvious left on the table.</b></div>'}
-    <div style="position:absolute;right:20px;top:16px"><button data-act="${final ? 'endnext' : 'close'}" style="font-size:16px;padding:6px 16px;background:#b8ef4f">${report ? 'Next month ▶' : 'Close (Esc)'}</button></div>
+    <div style="position:absolute;right:20px;top:16px"><button data-act="${final ? 'endnext' : 'close'}" style="font-size:16px;padding:6px 16px;background:#b8ef4f">${final ? 'See the result ▶' : report ? 'Next month ▶' : 'Close (Esc)'}</button></div>
   </div>`);
 }
 
