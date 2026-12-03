@@ -8,8 +8,10 @@ import { monthOf, netWorth, closeMonth } from './economy.js';
 
 const $ = (id) => document.getElementById(id);
 
-export function showModal(html) { $('modal').innerHTML = html; $('modal').classList.remove('hidden'); }
-export function hideModal() { $('modal').classList.add('hidden'); $('modal').innerHTML = ''; }
+let shown = '';
+// Rewrites the screen only when it changed, so buttons stay put under the pointer.
+export function showModal(html) { if (html !== shown) { shown = html; $('modal').innerHTML = html; } $('modal').classList.remove('hidden'); }
+export function hideModal() { shown = ''; $('modal').classList.add('hidden'); $('modal').innerHTML = ''; }
 
 export function titleScreen() {
   showModal(`<div class="shade" style="background:linear-gradient(90deg,rgba(20,12,32,0.15),rgba(20,12,32,0.72) 35%)"></div>
@@ -70,7 +72,7 @@ export function ledgerScreen(S, report, final) {
     <div class="kicker">${report ? `Month ${r.month} closed` : `Month ${monthOf(S.day) + 1} so far`} · Profit & loss</div>
     <h2>The Ledger: ${r.net >= 0 ? 'in the black' : 'in the red'} ${money(r.net)}</h2>
     <div class="bigline"><div><small>Income</small><b class="up" style="color:#2f9d6a">${money(r.incomeTotal)}</b></div><div><small>Costs</small><b style="color:#c0283c">${money(r.costTotal)}</b></div>
-      <div><small>Net</small><b style="color:${r.net >= 0 ? '#2f9d6a' : '#c0283c'}">${money(r.net)}</b></div><div><small>Visitors · plays</small><b>${r.visitors.toLocaleString('en-US')} · ${r.plays.toLocaleString('en-US')}</b></div>
+      <div><small>Net</small><b style="color:${r.net >= 0 ? '#2f9d6a' : '#c0283c'}">${money(r.net)}</b></div><div><small>Visitors · plays</small><b style="font-size:20px">${r.visitors.toLocaleString("en-US")} · ${r.plays.toLocaleString("en-US")}</b></div>
       <div><small>Net worth · goal</small><b>${money(r.worth)}</b> <span style="font-size:12px">/ ${money(GOAL_WORTH)}</span></div></div>
     <div class="ledger-cols">
       <table class="ltable"><tr><td colspan="2"><b>INCOME</b></td></tr>

@@ -101,6 +101,8 @@ addEventListener('keydown', (e) => {
 });
 
 initHud(S, act);
+// debugging and playtests: read the live run, or fast-forward it, from the console
+window.__game = { get state() { return S; }, step: (sec) => { for (let k = 0; k < sec * 20; k++) step(S, 0.05); } };
 
 let last = performance.now(), acc = 0, hudT = 0, coinsSeen = 0, modeSeen = '';
 function frame(now) {

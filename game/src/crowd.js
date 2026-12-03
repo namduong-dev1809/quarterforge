@@ -107,7 +107,7 @@ function finishPlay(S, p, s) {
   } else if (isClaw) say(p, p.mood > 0.3 ? 'Got one!' : 'So close');
   else if (q > 0.7) say(p, 'Great game!');
   else if (q < 0.4) say(p, 'Meh');
-  s.wear += 0.003 * credits * (s.rigged ? 1.5 : 1) * (1.25 - q * 0.35);
+  s.wear += 0.0016 * credits * (s.rigged ? 1.5 : 1) * (1.25 - q * 0.35);
   if (s.wear >= 1 && !isClaw) { s.broken = true; s.wear = 1; say(p, 'It died!'); }
   releaseSlot(S, s, p);
   p.visits++; p.lastSlot = p.slot;

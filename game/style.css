@@ -121,7 +121,7 @@ button.rig { background: #ffb3ba; } button.rig.on { background: var(--red); colo
 .bigline { display: flex; gap: 10px; margin-top: 8px; }
 .bigline div { flex: 1; border: 2.5px solid var(--ink); border-radius: 10px; padding: 6px 10px; background: #fffaf0; }
 .bigline small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #6b5a7f; }
-.bigline b { font-size: 26px; }
+.bigline b { font-size: 24px; white-space: nowrap; }
 .avoid { margin-top: 10px; border: 3px solid var(--red); background: #ffe0e3; border-radius: 10px; padding: 8px 12px; }
 .avoid b { color: #b0102a; font-size: 18px; }
 .avoid ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
