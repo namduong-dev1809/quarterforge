@@ -1,0 +1,208 @@
+// Draws the hall as a cross-section: dev loft and workshop on the left, the arcade floor with its
+// seven slots in the middle, the street door on the right, then people, staff, coins and labels.
+
+import { GENRES, BUILDINGS, DEV_TIERS } from './config.js';
+import { HALL, BACKROOM, DOOR_X, slotX, WORKSHOP_DOOR_X } from './layout.js';
+import { drawCabinet, drawClaw, drawTokenBooth, drawSnackBar, drawEmptySlot, drawPerson, drawCoin, rr, tag, hexA, bubble } from './sprites.js';
+
+const INK = '#1b1226';
+
+function sky(t) {
+  // daylight to dusk to night across opening hours
+  if (t < 0.45) return ['#7fd0e8', '#f6e3b0'];
+  if (t < 0.75) return ['#ff9b6a', '#ffcf8a'];
+  return ['#2a2756', '#6a4b8a'];
+}
+
+function drawStreet(g, S, time) {
+  const [a, b] = sky(S.t);
+  const gr = g.createLinearGradient(0, 0, 0, HALL.bottom);
+  gr.addColorStop(0, a); gr.addColorStop(1, b);
+  g.fillStyle = gr; g.fillRect(HALL.right, 52, 1280 - HALL.right, HALL.bottom - 52);
+  // neighbouring block silhouette
+  g.fillStyle = 'rgba(40,30,70,0.35)'; g.fillRect(HALL.right + 60, 150, 70, 380);
+  g.fillStyle = 'rgba(255,230,150,0.55)'; for (let k = 0; k < 5; k++) g.fillRect(HALL.right + 74 + (k % 2) * 26, 175 + k * 60, 14, 22);
+  // pavement
+  g.fillStyle = '#8f8aa0'; g.fillRect(HALL.right, HALL.floorY + 30, 1280 - HALL.right, 48);
+  g.fillStyle = '#6f6a82'; g.fillRect(HALL.right, HALL.floorY + 26, 1280 - HALL.right, 6);
+  // street lamp
+  g.fillStyle = INK; g.fillRect(1250, 250, 5, 300); g.fillRect(1226, 250, 30, 5);
+  g.beginPath(); g.arc(1228, 262, 9, 0, 7); g.fillStyle = S.t > 0.7 ? '#ffe27a' : '#cfcbe0'; g.fill(); g.stroke();
+}
+
+function drawShell(g, S, time) {
+  // outer wall + roof
+  g.fillStyle = '#2d2140'; g.fillRect(HALL.left - 6, HALL.top - 8, HALL.right - HALL.left + 12, HALL.bottom - HALL.top + 8);
+  // floor wallpaper: warm plum with gold diamonds, lit from the ceiling
+  const wall = g.createLinearGradient(0, HALL.ceil, 0, HALL.floorY);
+  wall.addColorStop(0, '#5b3d78'); wall.addColorStop(1, '#7a4f86');
+  g.fillStyle = wall; g.fillRect(BACKROOM.right + 10, HALL.ceil, HALL.right - BACKROOM.right - 10, HALL.floorY - HALL.ceil);
+  g.fillStyle = 'rgba(255,214,120,0.10)';
+  for (let x = BACKROOM.right + 30; x < HALL.right; x += 46) for (let y = HALL.ceil + 26; y < HALL.floorY - 30; y += 46) {
+    g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x + 8, y); g.lineTo(x, y + 8); g.lineTo(x - 8, y); g.fill();
+  }
+  // wainscot
+  g.fillStyle = '#3e2a55'; g.fillRect(BACKROOM.right + 10, HALL.floorY - 70, HALL.right - BACKROOM.right - 10, 70);
+  g.fillStyle = '#ffb347'; g.fillRect(BACKROOM.right + 10, HALL.floorY - 72, HALL.right - BACKROOM.right - 10, 4);
+  // ceiling lamps + cones of light
+  for (let i = 0; i < 7; i++) {
+    const x = slotX(i);
+    const cone = g.createLinearGradient(0, HALL.ceil, 0, HALL.floorY);
+    cone.addColorStop(0, 'rgba(255,236,170,0.30)'); cone.addColorStop(1, 'rgba(255,236,170,0.02)');
+    g.fillStyle = cone; g.beginPath(); g.moveTo(x - 12, HALL.ceil + 10); g.lineTo(x + 12, HALL.ceil + 10); g.lineTo(x + 60, HALL.floorY); g.lineTo(x - 60, HALL.floorY); g.fill();
+    g.fillStyle = INK; g.fillRect(x - 1, HALL.ceil, 2, 8);
+    g.beginPath(); g.moveTo(x - 14, HALL.ceil + 16); g.lineTo(x + 14, HALL.ceil + 16); g.lineTo(x + 8, HALL.ceil + 8); g.lineTo(x - 8, HALL.ceil + 8); g.fillStyle = '#ffb347'; g.fill();
+  }
+  // ceiling beam + neon tube along it
+  g.fillStyle = '#21182f'; g.fillRect(HALL.left, HALL.top, HALL.right - HALL.left, HALL.ceil - HALL.top);
+  g.save(); g.shadowColor = '#3fd6e6'; g.shadowBlur = 12; g.fillStyle = '#9cf3fb'; g.fillRect(BACKROOM.right + 20, HALL.ceil - 6, HALL.right - BACKROOM.right - 40, 3); g.restore();
+  // carpet: teal with a scatter of stars, darker toward the front
+  const carpet = g.createLinearGradient(0, HALL.floorY, 0, HALL.bottom);
+  carpet.addColorStop(0, '#1f7f7a'); carpet.addColorStop(1, '#145a5c');
+  g.fillStyle = carpet; g.fillRect(HALL.left, HALL.floorY, HALL.right - HALL.left, HALL.bottom - HALL.floorY);
+  g.fillStyle = 'rgba(255,216,74,0.35)';
+  for (let k = 0; k < 70; k++) { const x = HALL.left + ((k * 131) % (HALL.right - HALL.left)); const y = HALL.floorY + 8 + ((k * 37) % 66); g.fillRect(x, y, 3, 3); }
+  g.fillStyle = '#ff8a3d'; g.fillRect(HALL.left, HALL.floorY, HALL.right - HALL.left, 3);
+  // street door + facade sign
+  g.fillStyle = '#21182f'; g.fillRect(HALL.right - 8, HALL.top, 14, HALL.floorY - HALL.top - 150);
+  g.fillStyle = 'rgba(255,240,200,0.20)'; g.fillRect(HALL.right - 8, HALL.floorY - 150, 14, 150);
+}
+
+function drawBackroom(g, S, time) {
+  const x0 = HALL.left, x1 = BACKROOM.right;
+  // loft
+  g.fillStyle = '#34506b'; g.fillRect(x0, HALL.ceil, x1 - x0, BACKROOM.loftFloor - HALL.ceil);
+  g.fillStyle = 'rgba(255,255,255,0.05)'; for (let y = HALL.ceil + 12; y < BACKROOM.loftFloor; y += 18) g.fillRect(x0, y, x1 - x0, 2);
+  // workshop
+  g.fillStyle = '#4a3c35'; g.fillRect(x0, BACKROOM.loftFloor + 12, x1 - x0, HALL.floorY - BACKROOM.loftFloor - 12);
+  g.fillStyle = 'rgba(0,0,0,0.12)'; for (let x = x0 + 20; x < x1; x += 40) g.fillRect(x, BACKROOM.loftFloor + 12, 3, HALL.floorY - BACKROOM.loftFloor - 12);
+  // slab + partition wall with doorway
+  g.fillStyle = '#21182f'; g.fillRect(x0, BACKROOM.loftFloor, x1 - x0 + 10, 12);
+  g.fillRect(x1, HALL.ceil, 12, HALL.floorY - HALL.ceil - 112);
+  g.fillStyle = '#ffb347'; g.fillRect(x1, HALL.floorY - 114, 12, 4);
+  // room labels
+  tag(g, x0 + 54, HALL.ceil + 16, 'DEV LOFT', '#3fd6e6', INK);
+  tag(g, x0 + 58, BACKROOM.loftFloor + 30, 'WORKSHOP', '#ffb347', INK);
+
+  // --- loft: desks, monitors, whiteboard, devs ---
+  const p = S.project;
+  const devs = S.staff.dev;
+  const gen = p ? GENRES[p.genre] : null;
+  // whiteboard with the current brief
+  rr(g, x0 + 150, HALL.ceil + 30, 150, 78, 4); g.fillStyle = '#f2f0e8'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
+  g.fillStyle = INK; g.font = 'bold 11px "Trebuchet MS", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
+  if (p) {
+    g.fillText(`"${p.title}"`, x0 + 158, HALL.ceil + 36);
+    g.font = '10px sans-serif'; g.fillText(`${gen.name} · ${DEV_TIERS[p.tier].name}`, x0 + 158, HALL.ceil + 52);
+    g.fillStyle = '#d8d2c2'; g.fillRect(x0 + 158, HALL.ceil + 70, 134, 12);
+    g.fillStyle = gen.color; g.fillRect(x0 + 158, HALL.ceil + 70, 134 * Math.min(1, p.done / p.days), 12);
+    g.strokeRect(x0 + 158, HALL.ceil + 70, 134, 12);
+    g.fillStyle = INK; g.font = 'bold 9px sans-serif'; g.fillText(`${Math.round(Math.min(1, p.done / p.days) * 100)}%  ·  ${Math.max(0, p.days - p.done).toFixed(1)} days left`, x0 + 158, HALL.ceil + 88);
+  } else {
+    g.fillText('NO GAME IN THE WORKS', x0 + 158, HALL.ceil + 40);
+    g.font = '10px sans-serif'; g.fillText('Pick a genre + budget', x0 + 158, HALL.ceil + 58); g.fillText('in the Studio panel ↓', x0 + 158, HALL.ceil + 72);
+  }
+  // desks
+  for (let k = 0; k < 2; k++) {
+    const dx = x0 + 30 + k * 150, dy = BACKROOM.loftFloor - 42;
+    g.fillStyle = '#8a5a3c'; g.fillRect(dx, dy, 110, 8); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(dx, dy, 110, 8);
+    g.fillStyle = '#5c3b27'; g.fillRect(dx + 6, dy + 8, 6, 34); g.fillRect(dx + 98, dy + 8, 6, 34);
+    rr(g, dx + 34, dy - 46, 54, 38, 3); g.fillStyle = '#1b1226'; g.fill(); g.stroke();
+    const on = devs[k] && p;
+    g.fillStyle = on ? hexA(gen.color, 0.9) : '#2c3a4a'; g.fillRect(dx + 38, dy - 42, 46, 30);
+    if (on) { g.fillStyle = INK; for (let l = 0; l < 4; l++) g.fillRect(dx + 41, dy - 38 + l * 6, 10 + ((l * 17 + Math.floor(time * 3)) % 28), 2); }
+    g.fillStyle = INK; g.fillRect(dx + 58, dy - 8, 6, 8);
+    if (devs[k]) {
+      const d = devs[k];
+      drawPerson(g, { x: dx + 20, y: dy + 34, shirt: '#3a7bd5', skin: ['#d9a878', '#f3d3b0', '#a8714a'][k], hair: ['#1c1c28', '#c98b3a'][k], dir: 1, phase: 0, state: 'sit' }, time);
+      g.fillStyle = '#ff4f7b'; g.fillRect(dx + 10, dy - 18 + 34 - 34, 20, 4); // headphones band
+      g.fillStyle = '#f5f1e6'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center';
+      g.fillText(d.name, dx + 20, dy - 60 + 2);
+    } else {
+      g.fillStyle = 'rgba(245,241,230,0.6)'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillText('empty desk', dx + 20, dy + 14);
+    }
+  }
+
+  // --- workshop: board rack, bench, idle techs ---
+  const ry = BACKROOM.loftFloor + 46;
+  rr(g, x0 + 16, ry, 132, 108, 4); g.fillStyle = '#2b2230'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
+  g.fillStyle = '#f5f1e6'; g.font = 'bold 10px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillText(`BOARDS IN STOCK: ${S.boards.length}`, x0 + 22, ry + 6);
+  S.boards.slice(0, 6).forEach((b, k) => {
+    const bx = x0 + 24 + (k % 3) * 40, by = ry + 24 + Math.floor(k / 3) * 40;
+    g.fillStyle = '#2f8f4e'; g.fillRect(bx, by, 34, 30); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(bx, by, 34, 30);
+    g.fillStyle = GENRES[b.genre].color; g.fillRect(bx + 3, by + 3, 28, 7);
+    g.fillStyle = '#111'; g.fillRect(bx + 6, by + 14, 9, 9); g.fillRect(bx + 19, by + 16, 9, 6);
+    g.fillStyle = '#ffd84a'; for (let l = 0; l < 5; l++) g.fillRect(bx + 3 + l * 6, by + 27, 3, 3);
+  });
+  // bench
+  g.fillStyle = '#8a5a3c'; g.fillRect(x0 + 170, HALL.floorY - 48, 140, 10); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x0 + 170, HALL.floorY - 48, 140, 10);
+  g.fillStyle = '#5c3b27'; g.fillRect(x0 + 176, HALL.floorY - 38, 7, 38); g.fillRect(x0 + 296, HALL.floorY - 38, 7, 38);
+  g.fillStyle = '#c9d2e3'; g.fillRect(x0 + 200, HALL.floorY - 56, 24, 8); g.fillStyle = '#ff4f7b'; g.fillRect(x0 + 250, HALL.floorY - 60, 14, 12);
+  // snack crates
+  for (let k = 0; k < Math.min(4, Math.ceil(S.snacks / 15)); k++) { g.fillStyle = '#c2552f'; g.fillRect(x0 + 20 + k * 30, HALL.floorY - 24, 26, 24); g.strokeStyle = INK; g.strokeRect(x0 + 20 + k * 30, HALL.floorY - 24, 26, 24); }
+}
+
+function drawSlots(g, S, time) {
+  const floor = HALL.floorY + 4;
+  S.slots.forEach((s, i) => {
+    const cx = slotX(i);
+    const sel = S.selected?.kind === 'slot' && S.selected.i === i;
+    if (sel) { g.save(); g.fillStyle = 'rgba(255,216,74,0.18)'; g.fillRect(cx - 52, HALL.ceil + 20, 104, floor - HALL.ceil - 16); g.restore(); }
+    if (!s.type) drawEmptySlot(g, cx, floor, i, !!S.buildType || sel, S.buildType ? `$${BUILDINGS[S.buildType].cost}` : 'click to build');
+    else if (s.type === 'cabinet') drawCabinet(g, cx, floor, s, time);
+    else if (s.type === 'claw') drawClaw(g, cx, floor, s, time);
+    else if (s.type === 'tokens') drawTokenBooth(g, cx, floor, s, time);
+    else if (s.type === 'snack') drawSnackBar(g, cx, floor, s, time, S.snacks);
+    // slot number plate on the floor
+    g.fillStyle = sel ? '#ffd84a' : 'rgba(10,30,30,0.55)'; rr(g, cx - 13, floor + 4, 26, 13, 4); g.fill();
+    g.fillStyle = sel ? INK : '#bfeee4'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), cx, floor + 11);
+  });
+}
+
+function drawStaffOnFloor(g, S, time) {
+  for (const t of S.staff.tech) {
+    if (t.state === 'home') {
+      drawPerson(g, { x: HALL.left + 236 + S.staff.tech.indexOf(t) * 40, y: HALL.floorY + 2, shirt: '#2f6fb0', skin: '#d9a878', hair: '#1c1c28', dir: -1, phase: 0, state: 'idle' }, time, { cap: '#ffb347', tool: true, pants: '#24456b' });
+    } else {
+      drawPerson(g, { x: t.x, y: HALL.floorY + 30, shirt: '#2f6fb0', skin: '#d9a878', hair: '#1c1c28', dir: 1, phase: t.phase, state: t.state === 'fix' ? 'idle' : 'go', thought: t.state === 'fix' ? 'Fixing…' : null, thoughtT: 1 }, time, { cap: '#ffb347', tool: true, pants: '#24456b' });
+    }
+  }
+  const bar = S.slots.findIndex((s) => s.type === 'snack');
+  for (const c of S.staff.clerk) {
+    const x = bar >= 0 ? slotX(bar) - 30 : HALL.left + 120;
+    drawPerson(g, { x, y: bar >= 0 ? HALL.floorY - 2 : HALL.floorY + 2, shirt: '#ff4f7b', skin: '#f3d3b0', hair: '#8a2c2c', dir: 1, phase: 0, state: 'idle' }, time, { cap: '#f5f1e6' });
+  }
+}
+
+export function drawScene(g, S, time) {
+  g.clearRect(0, 0, 1280, 800);
+  drawStreet(g, S, time);
+  drawShell(g, S, time);
+  drawBackroom(g, S, time);
+  drawSlots(g, S, time);
+  drawStaffOnFloor(g, S, time);
+  // people sorted by depth; players stand at their machine, back to us
+  const people = [...S.people].sort((a, b) => a.y - b.y);
+  for (const p of people) {
+    if (p.state === 'play') drawPerson(g, { ...p, y: HALL.floorY + 16 }, time, { back: true });
+    else if (p.state === 'snack' || p.state === 'booth') drawPerson(g, { ...p, y: HALL.floorY + 14 }, time, { back: true });
+    else if (p.state === 'queue') drawPerson(g, { ...p, y: HALL.floorY + 24 }, time);
+    else drawPerson(g, p, time);
+  }
+  if (S.critic) {
+    const c = S.critic;
+    drawPerson(g, { ...c, shirt: '#c9a46a', skin: '#f3d3b0', hair: '#5a3a1e', dir: c.state === 'out' ? 1 : -1, y: c.state === 'judge' ? HALL.floorY + 20 : c.y, state: c.state === 'judge' ? 'idle' : 'go' }, time, { hat: '#3a2e22', badge: true, pad: true, coat: '#c9a46a', pants: '#3a2e22' });
+    if (c.state !== 'judge' || !c.thought) bubble(g, c.x, (c.state === 'judge' ? HALL.floorY + 20 : c.y) - 74, c.state === 'judge' ? 'Taking notes…' : 'CRITIC');
+  }
+  // money in flight and floating labels
+  for (const f of S.fx) {
+    if (f.kind === 'coin') drawCoin(g, f.x, f.y, 7);
+    else {
+      g.save(); g.globalAlpha = Math.min(1, f.life * 1.5);
+      g.font = 'bold 15px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 4; g.strokeStyle = INK; g.strokeText(f.text, f.x, f.y); g.fillStyle = f.color; g.fillText(f.text, f.x, f.y);
+      g.restore();
+    }
+  }
+}

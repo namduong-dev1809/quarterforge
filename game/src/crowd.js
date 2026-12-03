@@ -18,7 +18,7 @@ export function spawnVisitor(S, opts = {}) {
     id: S.nextId++, kind: 'visitor', name: S.rng.pick(FIRST_NAMES),
     x: DOOR_X + 30, y: LANE_Y + S.rng.range(-6, 22), tx: DOOR_X - 40,
     state: 'in', timer: 0, slot: -1, visits: 0, seen: [],
-    budget: S.rng.range(3, 11) * (S.rep > 3.5 ? 1.15 : 1), spent: 0,
+    budget: S.rng.range(6, 18) * (S.rep > 3.5 ? 1.15 : 1), spent: 0,
     fav, mood: 0, thought: null, thoughtT: 0,
     shirt: S.rng.pick(SHIRTS), skin: S.rng.pick(SKIN), hair: S.rng.pick(HAIR), kid: S.rng.chance(0.3),
     phase: S.rng.range(0, 6),
@@ -91,7 +91,7 @@ function finishPlay(S, p, s) {
   const isClaw = s.type === 'claw';
   const price = isClaw ? 1 : s.price;
   const q = isClaw ? 0.5 : s.board.q;
-  const credits = isClaw ? 1 + S.rng.int(2) : 4 + Math.floor(q * 4 * S.rng()) + (s.upgraded ? 1 : 0);
+  const credits = isClaw ? 1 + S.rng.int(2) : 6 + Math.floor(q * 6 * S.rng()) + (s.upgraded ? 2 : 0);
   let take = price * credits * (s.rigged ? RIG_TAKE : 1);
   take = Math.min(take, Math.floor(p.budget / 0.25) * 0.25);
   if (take > 0) {
@@ -107,11 +107,11 @@ function finishPlay(S, p, s) {
   } else if (isClaw) say(p, p.mood > 0.3 ? 'Got one!' : 'So close');
   else if (q > 0.7) say(p, 'Great game!');
   else if (q < 0.4) say(p, 'Meh');
-  s.wear += 0.005 * credits * (s.rigged ? 1.5 : 1) * (1.25 - q * 0.35);
+  s.wear += 0.003 * credits * (s.rigged ? 1.5 : 1) * (1.25 - q * 0.35);
   if (s.wear >= 1 && !isClaw) { s.broken = true; s.wear = 1; say(p, 'It died!'); }
   releaseSlot(S, s, p);
   p.visits++; p.lastSlot = p.slot;
-  if (p.budget >= 0.5 && p.visits < 4 && S.rng.chance(0.7)) choose(S, p);
+  if (p.budget >= 0.5 && p.visits < 6 && S.rng.chance(0.86)) choose(S, p);
   else snackOrLeave(S, p);
 }
 

@@ -50,7 +50,7 @@ export function expectedVisitors(S, rep = S.rep) {
   }
   const weekday = S.day % DAYS_PER_WEEK;
   const weekend = weekday >= 4 ? 1.3 : 1;
-  return Math.round((6 + 8 * rep) * Math.min(3.4, 0.3 + appeal * 0.5) * weekend);
+  return Math.round((3 + 4.2 * rep) * Math.min(3.4, 0.3 + appeal * 0.5) * weekend);
 }
 
 // Through the day: slow mornings, an after-school bump, a busy evening.

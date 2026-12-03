@@ -8,12 +8,12 @@ export const DAYS_PER_MONTH = DAYS_PER_WEEK * WEEKS_PER_MONTH;
 export const LAST_DAY = DAYS_PER_MONTH * MONTHS;
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const CRITIC_WEEKDAY = 5;          // Saturday
-export const GOAL_WORTH = 8000;
+export const GOAL_WORTH = 10000;
 export const START_CASH = 2000;
 export const BANKRUPT_DAYS = 3;           // day-ends in the red before the bank takes the keys
 
 // Rent climbs every month: the pressure that turns a lazy hall into a losing one.
-export const RENT_BY_MONTH = [35, 60, 90];
+export const RENT_BY_MONTH = [35, 70, 130];
 export const POWER_PER_MACHINE = 4;
 
 export const SLOT_COUNT = 7;

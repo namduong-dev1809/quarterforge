@@ -7,10 +7,11 @@ import { hire } from './staff.js';
 import { trendNow, trendNext, isStale, willingToPay } from './demand.js';
 import { GENRE_KEYS, PLAY_PRICES } from './config.js';
 
-export function pilotMorning(S, style = 'good') {
-  const free = () => S.slots.findIndex((s) => !s.type);
+export function pilotMorning(S, style = 'good', opts = {}) {
+  const free = () => S.slots.findIndex((s, i) => !s.type && i !== opts.keep);
   const count = (t) => S.slots.filter((s) => s.type === t).length;
-  while (S.boards.length && free() >= 0 && S.cash > 420) { if (build(S, free(), 'cabinet')) break; }
+  const roomForCab = () => count('cabinet') < 4 || (count('snack') && count('claw'));
+  while (S.boards.length && free() >= 0 && S.cash > 420 && roomForCab()) { if (build(S, free(), 'cabinet')) break; }
   if (!S.project && S.staff.dev.length && S.cash > 500) {
     const nt = trendNext(S);
     S.draft.genre = S.rng.chance(0.7) ? nt.hot : S.rng.pick(GENRE_KEYS.filter((g) => g !== trendNow(S).cold));
@@ -18,7 +19,7 @@ export function pilotMorning(S, style = 'good') {
     startProject(S);
   }
   if (count('tokens') === 0 && free() >= 0 && S.cash > 500) build(S, free(), 'tokens');
-  while (S.boards.length && free() >= 0 && S.cash > 420) { if (build(S, free(), 'cabinet')) break; }
+  while (S.boards.length && free() >= 0 && S.cash > 420 && roomForCab()) { if (build(S, free(), 'cabinet')) break; }
   if (S.boards.length) {
     const stale = S.slots.findIndex((s) => isStale(s));
     if (stale >= 0) swapBoard(S, stale);
