@@ -13,7 +13,7 @@ export const START_CASH = 2000;
 export const BANKRUPT_DAYS = 3;           // day-ends in the red before the bank takes the keys
 
 // Rent climbs every month: the pressure that turns a lazy hall into a losing one.
-export const RENT_BY_MONTH = [35, 70, 130];
+export const RENT_BY_MONTH = [35, 115, 270];
 export const POWER_PER_MACHINE = 4;
 
 export const SLOT_COUNT = 7;
@@ -36,26 +36,36 @@ export const DEV_TIERS = [
 
 // Floor buildings. Cabinets need a finished game board (PCB) from the loft.
 export const BUILDINGS = {
-  cabinet: { name: 'Cabinet',     cost: 260, key: '1', blurb: 'Runs a game you made. Price per play, can be rigged.', upkeep: POWER_PER_MACHINE },
-  claw:    { name: 'Claw Crane',  cost: 380, key: '2', blurb: 'Plush prizes. Steady $1 plays, never goes stale.',   upkeep: POWER_PER_MACHINE },
-  tokens:  { name: 'Token Booth', cost: 180, key: '3', blurb: 'Change machine: visitors bring +35% to spend.',     upkeep: 1 },
-  snack:   { name: 'Snack Bar',   cost: 300, key: '4', blurb: 'Sells soda + fries from stock. $3 each, costs $1.',   upkeep: 2 },
+  cabinet: { name: 'Cabinet',     cost: 260, key: '1', blurb: 'Runs your game. Set price, upgrade or rig.', upkeep: POWER_PER_MACHINE },
+  claw:    { name: 'Claw Crane',  cost: 340, key: '2', blurb: 'Plush prizes. Kids magnet, boosts neighbor pull +15%, never goes stale.', upkeep: POWER_PER_MACHINE },
+  tokens:  { name: 'Token Booth', cost: 180, key: '3', blurb: 'Visitors bring +35% cash; +15% adj pull.', upkeep: 1 },
+  snack:   { name: 'Snack Bar',   cost: 300, key: '4', blurb: 'Sells soda + fries from stock. $4 each, costs $1.', upkeep: 2 },
+  jukebox: { name: 'Jukebox',     cost: 220, key: '5', blurb: 'Synth beats: +mood, +2s queue patience, -25% novelty decay.', upkeep: 2 },
 };
 export const BUILD_KEYS = Object.keys(BUILDINGS);
 export const PLAY_PRICES = [0.25, 0.5, 0.75, 1, 1.5];
 export const UPGRADE_COST = 220;          // deluxe seat + speakers: cabinet appeal x1.25
+export const COOP_COST = 160;             // co-op deck: 2nd joystick, faster plays & +throughput
 export const SWAP_COST = 60;              // swap a fresh board into an old cabinet
-export const SNACK_PRICE = 3, SNACK_COST = 1, RESTOCK_UNITS = 40;
+export const SNACK_PRICE = 4, SNACK_COST = 1, RESTOCK_UNITS = 40;
 export const NOVELTY_DECAY = 0.05;        // per day; under COBWEB the cabinet gathers cobwebs
 export const COBWEB = 0.38;
 export const RIG_TAKE = 1.9;              // rigged cabinets swallow ~2x the quarters
 export const RIG_MOOD = -0.55;
 
+export const COHORTS = {
+  kid:     { name: 'Kid',     budget: [5, 12],  color: '#3fd6e6', hint: 'Claw & Puzzle' },
+  pro:     { name: 'Pro',     budget: [10, 24], color: '#ff4f7b', hint: 'Shooter/Fighter +25% WTP' },
+  date:    { name: 'Date',    budget: [8, 18],  color: '#ffb347', hint: 'Rhythm, Claw & Snacks' },
+  regular: { name: 'Regular', budget: [7, 16],  color: '#b8ef4f', hint: 'Spots rigged slots fast' },
+};
+export const COHORT_KEYS = Object.keys(COHORTS);
+
 export const STAFF = {
   dev:   { name: 'Developer',  wage: 40, max: 2, blurb: 'Builds game boards in the loft. Two devs finish in half the days.' },
   tech:  { name: 'Technician', wage: 32, max: 2, blurb: 'Fixes broken machines on the floor. Without one, a call-out costs $90.' },
-  clerk: { name: 'Floor Clerk', wage: 26, max: 1, blurb: 'Runs the snack bar and restocks it before it runs dry.' },
+  clerk: { name: 'Floor Clerk', wage: 22, max: 1, blurb: 'Runs the snack bar, restocks nightly, and extends queue patience.' },
 };
 export const CALLOUT_COST = 90;
 
-export const FIRST_NAMES = ['Ines', 'Bao', 'Kofi', 'Mira', 'Tomas', 'Yuki', 'Ada', 'Ravi', 'Lena', 'Joon', 'Sol', 'Nia', 'Otto', 'Pia', 'Rui', 'Zara', 'Emil', 'Hana', 'Ivo', 'Kemi'];
+export const FIRST_NAMES = ['Ines', 'Bao', 'Kofi', 'Mira', 'Tomas', 'Yuki', 'Ada', 'Ravi', 'Lena', 'Joon', 'Sol', 'Nia', 'Otto', 'Pia', 'Rui', 'Zara', 'Emil', 'Hana', 'Ivo', 'Kemi', 'Taro', 'Mina', 'Sven', 'Linh'];

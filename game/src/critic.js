@@ -40,25 +40,34 @@ function review(S, c) {
   const avgQ = machines.reduce((a, s) => a + s.board.q * (0.5 + 0.5 * s.board.novelty), 0) / machines.length;
   const stale = S.slots.filter(isStale).length;
   const broken = S.slots.filter((s) => s.broken).length;
+  const susp = S.suspicion || 0;
   let stars = 1 + avgQ * 4.2 + Math.min(1, S.slots.filter((s) => s.type).length / 6) - stale * 0.45 - broken * 0.5;
   let headline;
-  if (rigged) { stars = 1; headline = 'RIGGED MACHINES. AVOID.'; }
-  else if (stars >= 4) headline = 'A hall worth the bus fare';
+  let busted = false;
+  if (rigged > 0) {
+    stars = 1; headline = 'RIGGED MACHINES. AVOID.'; busted = true;
+  } else if (susp >= 45) {
+    stars = 1; headline = 'TAMPERED MECHS. AVOID.'; busted = true;
+  } else if (susp >= 25 && S.rng() < (susp - 20) / 30) {
+    stars = 2; headline = 'RUMORS OF RIGGED SLOTS'; busted = true;
+  } else if (susp >= 15) {
+    stars = Math.min(3, stars); headline = 'Players mutter about eaten coins';
+  } else if (stars >= 4) headline = 'A hall worth the bus fare';
   else if (stars >= 3) headline = 'Solid, if a little dusty';
   else headline = stale ? 'Cobwebs and old games' : 'Thin floor, thin fun';
   stars = Math.max(1, Math.min(5, Math.round(stars)));
   const before = S.rep;
-  S.rep = Math.max(0, Math.min(5, S.rep + (stars - S.rep) * (rigged ? 0.8 : 0.45)));
+  S.rep = Math.max(0, Math.min(5, S.rep + (stars - S.rep) * (busted ? 0.8 : 0.45)));
   const drop = before - S.rep;
-  if (rigged) {
+  if (busted) {
     S.month.rigCaught++;
     // the crowd that stays away for the rest of the week because of the review
-    const lostVisitors = expectedVisitors(S, before) - expectedVisitors(S, S.rep);
+    const lostVisitors = expectedVisitors(S, before, true) - expectedVisitors(S, S.rep, false);
     S.month.lost.rig += Math.max(0, lostVisitors) * 3.2 * 6;
   }
   if (drop > 0) S.month.repDrop += drop;
-  S.reviews.unshift({ day: S.day, stars, headline, rigged: rigged > 0 });
-  c.thought = '★'.repeat(stars) + '☆'.repeat(5 - stars) + (rigged ? ' SCAM!' : '');
+  S.reviews.unshift({ day: S.day, stars, headline, rigged: busted });
+  c.thought = '★'.repeat(stars) + '☆'.repeat(5 - stars) + (busted ? ' SCAM!' : '');
   c.thoughtT = 6;
   logEvent(S, `Coin Courier: ${stars}★ "${headline}"`, stars <= 2 ? 'bad' : 'good');
   S.fx.push({ kind: 'text', x: c.x + 40, y: 300, text: `${stars}★ ${headline}`, color: stars <= 2 ? '#ff5d5d' : '#ffe27a', life: 3.5 });

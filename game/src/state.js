@@ -11,12 +11,12 @@ export function emptyBooks() {
     cost: { rent: 0, wages: 0, power: 0, repairs: 0, builds: 0, dev: 0, stock: 0 },
     visitors: 0, plays: 0, angry: 0,
     // money the hall could have made: the ledger's "avoidable" line is built from these
-    lost: { pricey: 0, stockout: 0, broken: 0, bored: 0, rig: 0 },
+    lost: { pricey: 0, stockout: 0, broken: 0, bored: 0, rig: 0, busy: 0 },
   };
 }
 
 export function emptyMonth() {
-  return { ...emptyBooks(), days: [], rigCaught: 0, repDrop: 0 };
+  return { ...emptyBooks(), days: [], rigCaught: 0, repDrop: 0, sequels: 0, trendHits: 0 };
 }
 
 export function newGame(seed) {
@@ -35,9 +35,10 @@ export function newGame(seed) {
     seed, rng, takeName,
     mode: 'title', paused: false, speed: 1,
     day: 0, t: 0, daySeconds: DAY_SECONDS,
-    cash: START_CASH, rep: 2.6,
+    cash: START_CASH, rep: 2.6, suspicion: 0, riggedToday: false, cashPulse: 0,
     slots: Array.from({ length: SLOT_COUNT }, () => ({ type: null })),
     boards: [],
+    shippedGenres: {},
     snacks: 0,
     staff: { dev: [], tech: [], clerk: [] },
     project: null,

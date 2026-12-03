@@ -7,7 +7,7 @@ import { step } from './economy.js';
 import { drawScene } from './scene.js';
 import { initHud, updateHud, toast } from './hud.js';
 import { titleScreen, crewScreen, ledgerScreen, endScreen, hideModal } from './screens.js';
-import { build, setPrice, toggleRig, upgrade, swapBoard, sell, restock } from './floor.js';
+import { build, setPrice, toggleRig, upgrade, coopUpgrade, swapBoard, sell, restock } from './floor.js';
 import { startProject } from './studio.js';
 import { hire, fire } from './staff.js';
 import { slotAt } from './layout.js';
@@ -51,6 +51,7 @@ function act(name, arg) {
     case 'price': setPrice(S, sel, Number(arg)); sfx.click(); break;
     case 'rig': toggleRig(S, sel); (S.slots[sel]?.rigged ? sfx.bad : sfx.click)(); break;
     case 'upgrade': report(upgrade(S, sel), 'build'); break;
+    case 'coop': report(coopUpgrade(S, sel), 'build'); break;
     case 'swap': report(swapBoard(S, sel), 'build'); break;
     case 'sell': sell(S, sel); S.selected = null; sfx.click(); break;
     case 'restock': report(restock(S)); break;
@@ -85,7 +86,7 @@ addEventListener('keydown', (e) => {
   if (k === 'escape') { if (overlay || S.mode === 'month') act('close'); else { S.selected = null; S.buildType = null; } return; }
   if (S.mode === 'month') { if (k === 'enter' || k === ' ') act('close'); return; }
   const n = Number(k);
-  if (n >= 1 && n <= 4) act('pick', BUILD_KEYS[n - 1]);
+  if (n >= 1 && n <= BUILD_KEYS.length) act('pick', BUILD_KEYS[n - 1]);
   else if (k === ' ') { e.preventDefault(); act('pause'); }
   else if (k === 'f') act('speed', S.speed === 1 ? 2 : S.speed === 2 ? 4 : 1);
   else if (k === '[') act('price', -1);
@@ -94,6 +95,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'g') act('develop');
   else if (k === 's') act('restock');
   else if (k === 'u') act('upgrade');
+  else if (k === 'o') act('coop');
   else if (k === 'w') act('swap');
   else if (k === 'c') act('staff');
   else if (k === 'l') act('ledger');

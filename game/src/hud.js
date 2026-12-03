@@ -1,12 +1,13 @@
 // The DOM around the hall: the top strip (cash, day, stock, stars, trend), the build cards, the
 // studio panel, today's ledger and the inspector card for whatever slot is selected.
 
-import { BUILDINGS, BUILD_KEYS, GENRES, GENRE_KEYS, DEV_TIERS, WEEKDAYS, OPEN_HOUR, CLOSE_HOUR, UPGRADE_COST, SWAP_COST, MONTHS, GOAL_WORTH, RESTOCK_UNITS, SNACK_COST, LAST_DAY } from './config.js';
+import { BUILDINGS, BUILD_KEYS, GENRES, GENRE_KEYS, DEV_TIERS, WEEKDAYS, OPEN_HOUR, CLOSE_HOUR, UPGRADE_COST, COOP_COST, SWAP_COST, MONTHS, GOAL_WORTH, RESTOCK_UNITS, SNACK_COST, LAST_DAY } from './config.js';
 import { trendNow, trendNext, willingToPay, isStale, weekOf } from './demand.js';
 import { monthOf, rentToday, netWorth, sum } from './economy.js';
 import { wagesPerDay } from './staff.js';
 import { slotX } from './layout.js';
-import { drawCabinet, drawClaw, drawTokenBooth, drawSnackBar } from './sprites.js';
+import { drawCabinet, drawClaw, drawTokenBooth, drawSnackBar, drawJukebox } from './sprites.js';
+import { slotSynergies } from './synergy.js';
 
 const $ = (id) => document.getElementById(id);
 export const money = (v) => `${v < 0 ? '-' : ''}$${Math.abs(Math.round(v)).toLocaleString('en-US')}`;
@@ -26,7 +27,7 @@ export function initHud(S, onAction) {
     const b = e.target.closest('[data-act]');
     if (b) { e.stopPropagation(); act(b.dataset.act, b.dataset.arg); }
   });
-  $('build').innerHTML = `<h3>Build <span>pick a card, then click an empty slot · 1-4</span></h3><div class="cards">${BUILD_KEYS.map((k) => `
+  $('build').innerHTML = `<h3>Build <span>pick a card, then click an empty slot · 1-5</span></h3><div class="cards">${BUILD_KEYS.map((k) => `
     <div class="bcard" data-act="pick" data-arg="${k}" id="card-${k}"><span class="key">${BUILDINGS[k].key}</span>
       <canvas width="152" height="128" id="icon-${k}"></canvas><span class="cost">$${BUILDINGS[k].cost}</span>
       <div class="nm">${BUILDINGS[k].name}</div><p>${BUILDINGS[k].blurb}</p></div>`).join('')}</div>`;
@@ -35,23 +36,34 @@ export function initHud(S, onAction) {
 
 function drawIcons() {
   const fake = { board: { genre: 'shooter', title: 'Star Raiders', q: 0.7, novelty: 1 }, price: 0.75 };
-  const icons = { cabinet: (g) => drawCabinet(g, 76, 124, fake, 1), claw: (g) => drawClaw(g, 76, 124, {}, 1), tokens: (g) => drawTokenBooth(g, 76, 124, {}, 1), snack: (g) => drawSnackBar(g, 76, 124, {}, 1, 30) };
+  const icons = {
+    cabinet: (g) => drawCabinet(g, 76, 124, fake, 1),
+    claw: (g) => drawClaw(g, 76, 124, {}, 1),
+    tokens: (g) => drawTokenBooth(g, 76, 124, {}, 1),
+    snack: (g) => drawSnackBar(g, 76, 124, {}, 1, 30),
+    jukebox: (g) => drawJukebox(g, 76, 124, {}, 1),
+  };
   for (const k of BUILD_KEYS) {
     const c = $(`icon-${k}`); const g = c.getContext('2d');
     g.save(); g.translate(76, 124); g.scale(0.68, 0.68); g.translate(-76, -124); icons[k](g); g.restore();
   }
 }
 
+let lastCashPulse = 0;
+
 export function updateHud(S) {
   const t = trendNow(S), nx = trendNext(S);
   const today = sum(S.today.income) - sum(S.today.cost);
   const m = monthOf(S.day);
+  const susp = Math.round(S.suspicion || 0);
+  const pulseNow = (S.cashPulse || 0) !== lastCashPulse;
+  lastCashPulse = S.cashPulse || 0;
   set('hud', `
     <div class="brand"><i></i>QUARTERFORGE</div>
-    <div class="stat cash"><small>Cash</small><b>${money(S.cash)} <span class="${today >= 0 ? 'up' : 'down'}" style="font-size:13px">${today >= 0 ? '+' : ''}${money(today)}</span></b></div>
+    <div class="stat cash${pulseNow ? ' pulse' : ''}"><small>Cash</small><b>${money(S.cash)} <span class="${today >= 0 ? 'up' : 'down'}" style="font-size:13px">${today >= 0 ? '+' : ''}${money(today)}</span></b></div>
     <div class="stat"><small>Day ${Math.min(S.day + 1, LAST_DAY)} / ${LAST_DAY} · Month ${Math.min(m + 1, MONTHS)}</small><b>${WEEKDAYS[S.day % 7]} ${clock(S.t)}</b></div>
     <div class="stat"><small>Stock</small><b>${S.boards.length} board${S.boards.length === 1 ? '' : 's'} · ${S.snacks} snacks</b></div>
-    <div class="stat"><small>Rep · ${S.today.visitors} in today</small><b class="stars">${stars(S.rep)}</b></div>
+    <div class="stat"><small>Rep · ${S.today.visitors} in today</small><b class="stars">${stars(S.rep)}${susp > 0 ? ` <span class="chip susp${susp >= 35 ? ' high' : ''}">SUSP ${susp}%</span>` : ''}</b></div>
     <div class="stat"><small>Trend wk ${weekOf(S.day) + 1} · next: ${GENRES[nx.hot].name}</small><b><span class="chip" style="background:${GENRES[t.hot].color}">HOT ${GENRES[t.hot].name}</span> <span class="chip" style="background:#9a90a8">OUT ${GENRES[t.cold].name}</span></b></div>
     <div class="stat"><small>Goal · worth</small><b>${money(netWorth(S))} <span class="muted">/ ${money(GOAL_WORTH)}</span></b></div>
     <div class="hud-buttons">
@@ -92,18 +104,22 @@ function updateInspector(S) {
   if (!sel || sel.kind !== 'slot') { el.classList.add('hidden'); return; }
   const s = S.slots[sel.i];
   el.classList.remove('hidden');
-  const x = Math.min(1280 - 314, Math.max(350, slotX(sel.i) - 150));
-  el.style.left = `${x}px`; el.style.top = '92px';
+  const x = Math.min(1280 - 314, Math.max(348, slotX(sel.i) - 150));
+  el.style.left = `${x}px`; el.style.top = '78px';
   if (!s.type) {
     set('inspector', `<h4>Slot ${sel.i + 1} · empty</h4><div class="sub">Pick what to build here.</div><div class="btns">${BUILD_KEYS.map((k) => `<button data-act="buildhere" data-arg="${k}">${BUILDINGS[k].name} $${BUILDINGS[k].cost}</button>`).join('')}</div>`);
     return;
   }
   const B = BUILDINGS[s.type];
+  const syns = slotSynergies(S, sel.i);
+  const synHtml = syns.length ? `<div class="syn-row">${syns.map((x) => `<span class="syn-pill" style="background:${x.color}">⚡ ${x.label} +${Math.round(x.bonus * 100)}%</span>`).join('')}</div>` : '';
+  const susp = Math.round(S.suspicion || 0);
   if (s.type === 'cabinet') {
     const b = s.board, g = GENRES[b.genre];
     const wtp = willingToPay(S, s, null);
     set('inspector', `<h4 style="color:${g.dark}">${b.title}</h4><div class="sub">Cabinet ${sel.i + 1} · ${g.name}${b.genre === trendNow(S).hot ? ' · HOT this week' : b.genre === trendNow(S).cold ? ' · out of fashion' : ''}</div>
-      ${s.rigged ? '<div class="warn">RIGGED: ~2x quarters, angry players, the critic notices.</div>' : ''}
+      ${synHtml}
+      ${s.rigged ? `<div class="warn">RIGGED: ~2x quarters, suspicion ${susp}%, critic notices.</div>` : susp > 0 ? `<div class="warn" style="background:#fff2cc;border-color:#d98a00;color:#6e4200">SUSPICION ${susp}%: stays high until clean days cool it.</div>` : ''}
       ${s.broken ? '<div class="warn">BROKEN: earns nothing until fixed.</div>' : ''}
       ${isStale(s) ? '<div class="warn">Stale: cobwebs. Swap in a fresh board.</div>' : ''}
       <div class="kv"><span>Quality</span><b>${Math.round(b.q * 100)}</b><span>Freshness</span><b>${Math.round(b.novelty * 100)}%</b>
@@ -113,12 +129,14 @@ function updateInspector(S) {
       <button class="rig ${s.rigged ? 'on' : ''}" data-act="rig">${s.rigged ? 'Unrig' : 'Rig it'} (X)</button>
       <button data-act="swap" ${S.boards.length ? '' : 'disabled'}>Swap board $${SWAP_COST}</button>
       <button data-act="upgrade" ${s.upgraded ? 'disabled' : ''}>${s.upgraded ? 'Deluxe ✓' : `Deluxe seat $${UPGRADE_COST}`}</button>
+      <button data-act="coop" ${s.coop ? 'disabled' : ''}>${s.coop ? 'Co-op ✓' : `Co-op Deck $${COOP_COST}`}</button>
       <button data-act="sell">Sell</button></div>`);
   } else {
     const extra = s.type === 'snack' ? `<div class="kv"><span>Stock</span><b>${S.snacks}</b><span>Clerk</span><b>${S.staff.clerk.length ? 'restocks nightly' : 'none: restock by hand'}</b></div><div class="btns"><button data-act="restock">Restock ${RESTOCK_UNITS} for $${RESTOCK_UNITS * SNACK_COST} (S)</button><button data-act="sell">Sell</button></div>`
       : s.type === 'claw' ? `<div class="kv"><span>Price</span><b>$1.00</b><span>Earned</span><b>${money(s.earned)} · ${s.plays} plays</b></div><div class="btns"><button data-act="sell">Sell</button></div>`
-      : `<div class="kv"><span>Effect</span><b>+35% spend</b></div><div class="btns"><button data-act="sell">Sell</button></div>`;
-    set('inspector', `<h4>${B.name}</h4><div class="sub">Slot ${sel.i + 1} · ${B.blurb}</div>${extra}`);
+      : s.type === 'jukebox' ? `<div class="kv"><span>Effect</span><b>+mood · +2s queue</b><span>Novelty</span><b>-25% decay</b></div><div class="btns"><button data-act="sell">Sell</button></div>`
+      : `<div class="kv"><span>Effect</span><b>+35% spend</b><span>Neighbor</span><b>+15% pull</b></div><div class="btns"><button data-act="sell">Sell</button></div>`;
+    set('inspector', `<h4>${B.name}</h4><div class="sub">Slot ${sel.i + 1} · ${B.blurb}</div>${synHtml}${extra}`);
   }
 }
 

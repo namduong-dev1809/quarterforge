@@ -81,6 +81,15 @@ export function drawCabinet(g, cx, floor, slot, time) {
   box(g, x - 3, y, w + 6, 26, gen.color, 5);
   g.fillStyle = INK; g.font = 'bold 10px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(fit(b.title.toUpperCase(), 11), cx, y + 13);
+  const upgStars = (slot.upgraded ? 1 : 0) + (slot.coop ? 1 : 0);
+  if (upgStars > 0) {
+    g.save();
+    g.font = 'bold 11px sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.lineWidth = 2.5; g.strokeStyle = INK;
+    const st = '★'.repeat(upgStars);
+    g.strokeText(st, x + w + 1, y + 3); g.fillStyle = '#ffd84a'; g.fillText(st, x + w + 1, y + 3);
+    g.restore();
+  }
   // screen bezel + screen
   box(g, x + 6, y + 32, w - 12, 58, '#2a2236', 4);
   screen(g, x + 11, y + 37, w - 22, 48, b.genre, time + cx * 0.01, !slot.broken);
@@ -88,7 +97,13 @@ export function drawCabinet(g, cx, floor, slot, time) {
   g.fillStyle = shade(gen.color, -0.15); g.beginPath(); g.moveTo(x - 2, y + 100); g.lineTo(x + w + 2, y + 100); g.lineTo(x + w + 6, y + 116); g.lineTo(x - 6, y + 116); g.closePath(); g.fill();
   g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
   g.fillStyle = INK; g.fillRect(x + 14, y + 101, 3, -8); g.beginPath(); g.arc(x + 15.5, y + 93, 4, 0, 7); g.fillStyle = '#ff4f7b'; g.fill(); g.stroke();
-  for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + 34 + k * 10, y + 107, 3.5, 0, 7); g.fillStyle = ['#ffd84a', '#3fd6e6', '#b8ef4f'][k]; g.fill(); g.lineWidth = 1.5; g.stroke(); }
+  if (slot.coop) {
+    // 2nd joystick on right side of deck + 2P badge
+    g.fillStyle = INK; g.fillRect(x + w - 17, y + 101, 3, -8); g.beginPath(); g.arc(x + w - 15.5, y + 93, 4, 0, 7); g.fillStyle = '#3fd6e6'; g.fill(); g.stroke();
+    g.fillStyle = '#3fd6e6'; g.fillRect(x + w - 20, y + 128, 16, 11); g.lineWidth = 1.5; g.strokeStyle = INK; g.strokeRect(x + w - 20, y + 128, 16, 11);
+    g.fillStyle = INK; g.font = 'bold 8px sans-serif'; g.textAlign = 'center'; g.fillText('2P', x + w - 12, y + 134);
+  }
+  for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + 30 + k * 9, y + 107, 3.2, 0, 7); g.fillStyle = ['#ffd84a', '#3fd6e6', '#b8ef4f'][k]; g.fill(); g.lineWidth = 1.5; g.stroke(); }
   // coin door
   box(g, x + 22, y + 128, 26, 30, '#3a3046', 3);
   g.fillStyle = slot.rigged ? '#ff3b3b' : '#ffd84a'; g.fillRect(x + 31, y + 134, 8, 3);
@@ -196,7 +211,52 @@ export function drawSnackBar(g, cx, floor, slot, time, snacks) {
     box(g, x + 62, y + 38, 13, 20, '#3fd6e6', 2); g.fillStyle = INK; g.fillRect(x + 69, y + 30, 2, 9);
   } else { g.fillStyle = '#ffe9a8'; g.font = 'bold 10px sans-serif'; g.fillText('SOLD OUT', cx, y + 50); }
   g.fillStyle = '#ffe9a8'; g.font = 'bold 10px sans-serif'; g.fillText(`stock ${snacks}`, cx, y + 82);
-  g.fillText('$3 fries', cx, y + 98);
+  g.fillText('$4 fries', cx, y + 98);
+}
+
+export function drawJukebox(g, cx, floor, slot, time) {
+  const w = 74, h = 156, x = cx - w / 2, y = floor - h;
+  // neon glow on floor
+  const glow = g.createRadialGradient(cx, floor, 4, cx, floor, 68);
+  glow.addColorStop(0, 'rgba(63,214,230,0.45)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = glow; g.fillRect(cx - 72, floor - 34, 144, 52);
+  // arched cabinet body
+  g.save();
+  g.beginPath();
+  g.arc(cx, y + 38, w / 2, Math.PI, 0);
+  g.lineTo(x + w, floor); g.lineTo(x, floor); g.closePath();
+  g.fillStyle = '#4a245d'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
+  // glowing neon arch tube
+  g.beginPath(); g.arc(cx, y + 38, w / 2 - 5, Math.PI, 0);
+  g.lineTo(x + w - 5, floor - 6); g.moveTo(x + 5, y + 38); g.lineTo(x + 5, floor - 6);
+  g.shadowColor = '#ff4f7b'; g.shadowBlur = 12; g.lineWidth = 4; g.strokeStyle = '#ff6b9d'; g.stroke();
+  g.shadowBlur = 0;
+  // inner cyan arch window + animated equalizer bars
+  g.beginPath(); g.arc(cx, y + 38, w / 2 - 12, Math.PI, 0); g.lineTo(x + w - 12, y + 76); g.lineTo(x + 12, y + 76); g.closePath();
+  g.fillStyle = '#151b30'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#3fd6e6'; g.stroke();
+  const eqCols = ['#3fd6e6', '#b8ef4f', '#ffd84a', '#ff4f7b', '#a77bff', '#3fd6e6'];
+  for (let k = 0; k < 6; k++) {
+    const bh = 8 + (Math.sin(time * 6 + k * 1.1) * 0.5 + 0.5) * 24;
+    g.fillStyle = eqCols[k];
+    g.fillRect(x + 16 + k * 7, y + 72 - bh, 5, bh);
+  }
+  // chrome speaker grille
+  box(g, x + 11, y + 84, w - 22, 56, '#ffd84a', 5);
+  g.fillStyle = '#2d2140';
+  for (let r = 0; r < 5; r++) g.fillRect(x + 16, y + 92 + r * 9, w - 32, 4);
+  // title strip
+  box(g, x + 14, y + 72, w - 28, 15, '#1b1226', 3);
+  g.fillStyle = '#9cf3fb'; g.font = 'bold 9px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('JUKEBOX', cx, y + 79.5);
+  // floating music notes
+  g.font = 'bold 15px "Trebuchet MS", sans-serif';
+  for (let k = 0; k < 2; k++) {
+    const phase = (time * 0.9 + k * 0.5) % 1;
+    g.globalAlpha = Math.sin(phase * Math.PI);
+    g.fillStyle = k ? '#3fd6e6' : '#ffd84a';
+    g.fillText('♪', cx + (k ? 18 : -18) + Math.sin(time * 3 + k) * 5, y - 6 - phase * 22);
+  }
+  g.restore();
 }
 
 export function drawEmptySlot(g, cx, floor, i, highlight, cost) {
@@ -240,6 +300,12 @@ export function drawPerson(g, p, time, opts = {}) {
   if (opts.badge) { g.fillStyle = '#f5f1e6'; g.fillRect(2, -34, 9, 6); g.fillStyle = INK; g.font = 'bold 4px sans-serif'; g.fillText('PRESS', 2.5, -30); }
   if (opts.tool) { g.fillStyle = '#c9d2e3'; g.fillRect(9, -30, 10, 3); g.fillRect(17, -33, 3, 9); }
   if (opts.pad) { g.fillStyle = '#f5f1e6'; g.fillRect(-15, -34, 9, 12); g.strokeRect(-15, -34, 9, 12); }
+  if (p.plush) {
+    // tiny plush prize held in hand
+    g.fillStyle = '#ffb3c7';
+    g.beginPath(); g.arc(12, -26, 5, 0, 7); g.fill(); g.lineWidth = 1.5; g.stroke();
+    g.beginPath(); g.arc(9.5, -30.5, 2, 0, 7); g.arc(14.5, -30.5, 2, 0, 7); g.fill();
+  }
   g.restore();
   if (p.thought && p.thoughtT > 0) bubble(g, x, y - 66 * s, p.thought);
 }
@@ -275,9 +341,13 @@ export function sparks(g, x, y, time) {
   g.restore();
 }
 
-export function drawCoin(g, x, y, r = 6) {
-  g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#ffd84a'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = '#8a5a00'; g.stroke();
-  g.fillStyle = '#fff3b5'; g.fillRect(x - r * 0.35, y - r * 0.5, r * 0.3, r);
+export function drawCoin(g, x, y, r = 10) {
+  g.save();
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#ffd84a'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+  g.beginPath(); g.arc(x, y, r * 0.68, 0, 7); g.lineWidth = 1.5; g.strokeStyle = '#c9971a'; g.stroke();
+  g.fillStyle = '#fff9d6'; g.beginPath(); g.ellipse(x - r * 0.28, y - r * 0.28, r * 0.24, r * 0.36, -0.5, 0, 7); g.fill();
+  g.restore();
 }
 
 function fit(t, n) { return t.length > n ? t.slice(0, n - 1) + '…' : t; }

@@ -1,5 +1,5 @@
 // Balance check: plays whole runs headless with the scripted pilot and prints each month.
-// Usage: node tools/simcheck.mjs [style=good|greedy|idle] [seeds=5]
+// Usage: node tools/simcheck.mjs [style=good|mon_thu|greedy|idle] [seeds=5]
 import { newGame } from '../game/src/state.js';
 import { step } from '../game/src/economy.js';
 import { pilotMorning } from '../game/src/pilot.js';

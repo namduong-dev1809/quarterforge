@@ -4,7 +4,8 @@
 import { GENRES, BUILDINGS, DEV_TIERS } from './config.js';
 import { trendNow, trendNext } from './demand.js';
 import { HALL, BACKROOM, DOOR_X, slotX, WORKSHOP_DOOR_X } from './layout.js';
-import { drawCabinet, drawClaw, drawTokenBooth, drawSnackBar, drawEmptySlot, drawPerson, drawCoin, rr, tag, hexA, bubble } from './sprites.js';
+import { drawCabinet, drawClaw, drawTokenBooth, drawSnackBar, drawJukebox, drawEmptySlot, drawPerson, drawCoin, rr, tag, hexA, bubble } from './sprites.js';
+import { synergyPairs } from './synergy.js';
 
 const INK = '#1b1226';
 
@@ -24,7 +25,7 @@ function drawStreet(g, S, time) {
   g.fillStyle = 'rgba(40,30,70,0.35)'; g.fillRect(HALL.right + 60, 150, 70, 380);
   g.fillStyle = 'rgba(255,230,150,0.55)'; for (let k = 0; k < 5; k++) g.fillRect(HALL.right + 74 + (k % 2) * 26, 175 + k * 60, 14, 22);
   // pavement
-  g.fillStyle = '#8f8aa0'; g.fillRect(HALL.right, HALL.floorY + 30, 1280 - HALL.right, 48);
+  g.fillStyle = '#8f8aa0'; g.fillRect(HALL.right, HALL.floorY + 30, 1280 - HALL.right, HALL.bottom - (HALL.floorY + 30));
   g.fillStyle = '#6f6a82'; g.fillRect(HALL.right, HALL.floorY + 26, 1280 - HALL.right, 6);
   // vertical neon blade sign on the facade
   rr(g, HALL.right + 8, 120, 40, 190, 8); g.fillStyle = '#1b1226'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffb347'; g.stroke();
@@ -67,8 +68,8 @@ function drawShell(g, S, time) {
   const carpet = g.createLinearGradient(0, HALL.floorY, 0, HALL.bottom);
   carpet.addColorStop(0, '#1f7f7a'); carpet.addColorStop(1, '#145a5c');
   g.fillStyle = carpet; g.fillRect(HALL.left, HALL.floorY, HALL.right - HALL.left, HALL.bottom - HALL.floorY);
-  g.fillStyle = 'rgba(255,216,74,0.35)';
-  for (let k = 0; k < 70; k++) { const x = HALL.left + ((k * 131) % (HALL.right - HALL.left)); const y = HALL.floorY + 8 + ((k * 37) % 66); g.fillRect(x, y, 3, 3); }
+  g.fillStyle = 'rgba(255,216,74,0.38)';
+  for (let k = 0; k < 85; k++) { const x = HALL.left + ((k * 131) % (HALL.right - HALL.left)); const y = HALL.floorY + 8 + ((k * 41) % (HALL.bottom - HALL.floorY - 14)); g.fillRect(x, y, 3, 3); }
   g.fillStyle = '#ff8a3d'; g.fillRect(HALL.left, HALL.floorY, HALL.right - HALL.left, 3);
   // street door + facade sign
   g.fillStyle = '#21182f'; g.fillRect(HALL.right - 8, HALL.top, 14, HALL.floorY - HALL.top - 150);
@@ -139,24 +140,51 @@ function drawBackroom(g, S, time) {
     }
   }
 
-  // --- workshop: board rack, bench, idle techs ---
+  // --- workshop: board rack, pegboard, work lamp, CRT test rig, bench ---
   const ry = BACKROOM.loftFloor + 46;
-  rr(g, x0 + 16, ry, 132, 108, 4); g.fillStyle = '#2b2230'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
+  rr(g, x0 + 16, ry, 132, 102, 4); g.fillStyle = '#2b2230'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
   g.fillStyle = '#f5f1e6'; g.font = 'bold 10px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
   g.fillText(`BOARDS IN STOCK: ${S.boards.length}`, x0 + 22, ry + 6);
   S.boards.slice(0, 6).forEach((b, k) => {
-    const bx = x0 + 24 + (k % 3) * 40, by = ry + 24 + Math.floor(k / 3) * 40;
-    g.fillStyle = '#2f8f4e'; g.fillRect(bx, by, 34, 30); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(bx, by, 34, 30);
+    const bx = x0 + 24 + (k % 3) * 40, by = ry + 22 + Math.floor(k / 3) * 38;
+    g.fillStyle = '#2f8f4e'; g.fillRect(bx, by, 34, 28); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(bx, by, 34, 28);
     g.fillStyle = GENRES[b.genre].color; g.fillRect(bx + 3, by + 3, 28, 7);
-    g.fillStyle = '#111'; g.fillRect(bx + 6, by + 14, 9, 9); g.fillRect(bx + 19, by + 16, 9, 6);
-    g.fillStyle = '#ffd84a'; for (let l = 0; l < 5; l++) g.fillRect(bx + 3 + l * 6, by + 27, 3, 3);
+    g.fillStyle = '#111'; g.fillRect(bx + 6, by + 13, 9, 8); g.fillRect(bx + 19, by + 15, 9, 6);
+    g.fillStyle = '#ffd84a'; for (let l = 0; l < 5; l++) g.fillRect(bx + 3 + l * 6, by + 25, 3, 3);
   });
-  // bench
-  g.fillStyle = '#8a5a3c'; g.fillRect(x0 + 170, HALL.floorY - 48, 140, 10); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x0 + 170, HALL.floorY - 48, 140, 10);
-  g.fillStyle = '#5c3b27'; g.fillRect(x0 + 176, HALL.floorY - 38, 7, 38); g.fillRect(x0 + 296, HALL.floorY - 38, 7, 38);
-  g.fillStyle = '#c9d2e3'; g.fillRect(x0 + 200, HALL.floorY - 56, 24, 8); g.fillStyle = '#ff4f7b'; g.fillRect(x0 + 250, HALL.floorY - 60, 14, 12);
+  // pegboard with hanging tools on workshop wall
+  const pbx = x0 + 168, pby = BACKROOM.loftFloor + 44;
+  rr(g, pbx, pby, 138, 62, 3); g.fillStyle = '#6c5344'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+  g.fillStyle = 'rgba(27,18,38,0.45)';
+  for (let gx = 0; gx < 12; gx++) for (let gy = 0; gy < 4; gy++) g.fillRect(pbx + 9 + gx * 11, pby + 9 + gy * 14, 2, 2);
+  // wrench, screwdriver, soldering iron silhouettes
+  g.fillStyle = '#c9d2e3'; g.fillRect(pbx + 18, pby + 16, 6, 32); g.fillRect(pbx + 14, pby + 14, 14, 6);
+  g.fillStyle = '#ff8a3d'; g.fillRect(pbx + 48, pby + 16, 7, 14); g.fillStyle = '#d8e0ef'; g.fillRect(pbx + 50, pby + 30, 3, 18);
+  g.fillStyle = '#3fd6e6'; g.fillRect(pbx + 78, pby + 16, 8, 16); g.fillStyle = '#ffd84a'; g.fillRect(pbx + 81, pby + 32, 2, 16);
+  g.fillStyle = '#ff4f7b'; g.fillRect(pbx + 106, pby + 20, 18, 22); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(pbx + 106, pby + 20, 18, 22);
+  // overhead work lamp + warm light cone over bench
+  const lampX = x0 + 238, lampY = BACKROOM.loftFloor + 12;
+  const wCone = g.createLinearGradient(0, lampY + 12, 0, HALL.floorY - 48);
+  wCone.addColorStop(0, 'rgba(255,226,122,0.30)'); wCone.addColorStop(1, 'rgba(255,226,122,0.02)');
+  g.fillStyle = wCone; g.beginPath(); g.moveTo(lampX - 10, lampY + 16); g.lineTo(lampX + 10, lampY + 16); g.lineTo(lampX + 70, HALL.floorY - 48); g.lineTo(lampX - 70, HALL.floorY - 48); g.fill();
+  g.fillStyle = INK; g.fillRect(lampX - 1, lampY, 2, 10);
+  g.fillStyle = '#ffb347'; g.beginPath(); g.moveTo(lampX - 14, lampY + 16); g.lineTo(lampX + 14, lampY + 16); g.lineTo(lampX + 8, lampY + 8); g.lineTo(lampX - 8, lampY + 8); g.closePath(); g.fill(); g.stroke();
+  // bench + CRT test rig
+  g.fillStyle = '#8a5a3c'; g.fillRect(x0 + 166, HALL.floorY - 48, 146, 10); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x0 + 166, HALL.floorY - 48, 146, 10);
+  g.fillStyle = '#5c3b27'; g.fillRect(x0 + 172, HALL.floorY - 38, 7, 38); g.fillRect(x0 + 298, HALL.floorY - 38, 7, 38);
+  // CRT oscilloscope / test monitor on bench
+  rr(g, x0 + 178, HALL.floorY - 82, 42, 34, 4); g.fillStyle = '#2d2538'; g.fill(); g.stroke();
+  g.fillStyle = '#0d261e'; g.fillRect(x0 + 183, HALL.floorY - 77, 32, 22);
+  g.strokeStyle = '#7df0c8'; g.lineWidth = 1.6; g.beginPath();
+  for (let k = 0; k <= 14; k++) {
+    const sx = x0 + 185 + k * 2, sy = HALL.floorY - 66 + Math.sin(time * 8 + k * 0.7) * 5;
+    if (k === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy);
+  }
+  g.stroke();
+  // toolbox + test board on bench
+  g.fillStyle = '#c9d2e3'; g.fillRect(x0 + 230, HALL.floorY - 56, 26, 8); g.fillStyle = '#ff4f7b'; g.fillRect(x0 + 266, HALL.floorY - 62, 22, 14); g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(x0 + 266, HALL.floorY - 62, 22, 14);
   // snack crates
-  for (let k = 0; k < Math.min(4, Math.ceil(S.snacks / 15)); k++) { g.fillStyle = '#c2552f'; g.fillRect(x0 + 20 + k * 30, HALL.floorY - 24, 26, 24); g.strokeStyle = INK; g.strokeRect(x0 + 20 + k * 30, HALL.floorY - 24, 26, 24); }
+  for (let k = 0; k < Math.min(4, Math.ceil(S.snacks / 15)); k++) { g.fillStyle = '#c2552f'; g.fillRect(x0 + 20 + k * 30, HALL.floorY - 24, 26, 24); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x0 + 20 + k * 30, HALL.floorY - 24, 26, 24); }
 }
 
 // The next sensible move, written on the ceiling beam so a new player always has one.
@@ -197,10 +225,36 @@ function drawSlots(g, S, time) {
     else if (s.type === 'claw') drawClaw(g, cx, floor, s, time);
     else if (s.type === 'tokens') drawTokenBooth(g, cx, floor, s, time);
     else if (s.type === 'snack') drawSnackBar(g, cx, floor, s, time, S.snacks);
+    else if (s.type === 'jukebox') drawJukebox(g, cx, floor, s, time);
     // slot number plate on the floor
     g.fillStyle = sel ? '#ffd84a' : 'rgba(10,30,30,0.55)'; rr(g, cx - 13, floor + 4, 26, 13, 4); g.fill();
     g.fillStyle = sel ? INK : '#bfeee4'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), cx, floor + 11);
   });
+  drawSynergies(g, S, time);
+}
+
+function drawSynergies(g, S, time) {
+  const pairs = synergyPairs(S);
+  if (!pairs.length) return;
+  const baseY = HALL.floorY - 178;
+  g.save();
+  for (const pair of pairs) {
+    const x1 = slotX(pair.left) + 18, x2 = slotX(pair.right) - 18, mx = (x1 + x2) / 2;
+    const pulse = 0.72 + 0.28 * Math.sin(time * 4 + pair.left);
+    g.strokeStyle = pair.color;
+    g.shadowColor = pair.color; g.shadowBlur = 10 * pulse;
+    g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x1, baseY + 12); g.quadraticCurveTo(mx, baseY - 22, x2, baseY + 12); g.stroke();
+    g.shadowBlur = 0;
+    const pct = `+${Math.round(pair.bonus * 100)}%`;
+    g.font = '900 10px "Trebuchet MS", sans-serif';
+    const w = g.measureText(pct).width + 10;
+    rr(g, mx - w / 2, baseY - 16, w, 16, 5);
+    g.fillStyle = INK; g.fill(); g.lineWidth = 1.8; g.strokeStyle = pair.color; g.stroke();
+    g.fillStyle = pair.color; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(pct, mx, baseY - 7.5);
+  }
+  g.restore();
 }
 
 function drawStaffOnFloor(g, S, time) {
@@ -228,9 +282,16 @@ function neon(g, text, x, y, size, color) {
 
 // Back-wall signage: the hall's neon name, this week's hot genre, and the last review pinned up.
 function drawWallSigns(g, S, time) {
-  rr(g, 560, 104, 400, 64, 12); g.fillStyle = '#1b1226'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffb347'; g.stroke();
-  neon(g, 'QUARTERFORGE', 760, 128, 34, '#ff4f7b');
-  g.fillStyle = '#9cf3fb'; g.font = 'bold 11px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.fillText('★  ARCADE  ·  GAMES MADE IN-HOUSE  ★', 760, 156);
+  rr(g, 560, 102, 400, 62, 12); g.fillStyle = '#1b1226'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffb347'; g.stroke();
+  neon(g, 'QUARTERFORGE', 760, 125, 34, '#ff4f7b');
+  g.fillStyle = '#9cf3fb'; g.font = 'bold 11px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.fillText('★  ARCADE  ·  GAMES MADE IN-HOUSE  ★', 760, 153);
+  // mid-wall Arcade Rank / Suspicion plaque
+  const rank = S.rep >= 4.5 ? 'LEGENDARY HALL' : S.rep >= 3.8 ? 'HOTSPOT ARCADE' : S.rep >= 2.8 ? 'NEIGHBORHOOD HIT' : 'DUSTY BACKROOM';
+  const susp = Math.round(S.suspicion || 0);
+  rr(g, 588, 174, 344, 30, 7); g.fillStyle = susp >= 35 ? '#3a1322' : '#241936'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = susp >= 35 ? '#ff4f5e' : '#3fd6e6'; g.stroke();
+  g.fillStyle = '#f5efdc'; g.font = 'bold 11px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(susp > 0 ? `${rank}  ·  ⚠ SUSPICION ${susp}%` : `${rank}  ·  SYNERGIES: ${synergyPairs(S).length} ACTIVE`, 760, 189);
   const t = trendNow(S), nx = trendNext(S);
   const hot = GENRES[t.hot];
   rr(g, 990, 112, 150, 96, 8); g.fillStyle = '#1b1226'; g.fill(); g.lineWidth = 3; g.strokeStyle = hot.color; g.stroke();
@@ -265,29 +326,41 @@ export function drawScene(g, S, time) {
   drawStaffOnFloor(g, S, time);
   // people sorted by depth; players stand at their machine, back to us
   const people = [...S.people].sort((a, b) => a.y - b.y);
-  // only the five freshest thoughts get a bubble, so the floor stays readable
-  const weight = (t) => (/RIGGED/.test(t) ? 9 : /Great|Got one|Fries/.test(t) ? 5 : /Pricey|Sold out|Broken|died/.test(t) ? 4 : 1);
-  const talkers = new Set(S.people.filter((p) => p.thought && p.thoughtT > 0).sort((a, b) => weight(b.thought) - weight(a.thought) || b.thoughtT - a.thoughtT).slice(0, 5).map((p) => p.id));
+  // deduplicated speech bubbles: max 1 per identical text, min 85px gap, max 4 total
+  const weight = (t) => (/RIGGED/.test(t) ? 10 : /Got plush|Great game|Fries/.test(t) ? 6 : /Pricey|Sold out|Broken|died/.test(t) ? 4 : 1);
+  const candidates = S.people
+    .filter((p) => p.thought && p.thoughtT > 0)
+    .sort((a, b) => weight(b.thought) - weight(a.thought) || b.thoughtT - a.thoughtT);
+  const talkers = new Set();
+  const usedText = new Set();
+  const usedX = [];
+  for (const p of candidates) {
+    if (talkers.size >= 4) break;
+    if (usedText.has(p.thought)) continue;
+    const px = p.x + (['in', 'go', 'out', 'booth-go', 'snack-go'].includes(p.state) ? (p.jx || 0) : 0);
+    if (usedX.some((ux) => Math.abs(ux - px) < 85)) continue;
+    talkers.add(p.id); usedText.add(p.thought); usedX.push(px);
+  }
   for (const raw of people) {
     const p = talkers.has(raw.id) ? raw : { ...raw, thought: null };
     if (['in', 'go', 'out', 'booth-go', 'snack-go'].includes(p.state)) p.x += p.jx || 0;
-    if (p.state === 'play') drawPerson(g, { ...p, y: HALL.floorY + 16 }, time, { back: true });
-    else if (p.state === 'snack' || p.state === 'booth') drawPerson(g, { ...p, y: HALL.floorY + 14 }, time, { back: true });
-    else if (p.state === 'queue') drawPerson(g, { ...p, y: HALL.floorY + 24 }, time);
+    if (p.state === 'play') drawPerson(g, { ...p, y: HALL.floorY + 18 }, time, { back: true });
+    else if (p.state === 'snack' || p.state === 'booth') drawPerson(g, { ...p, y: HALL.floorY + 16 }, time, { back: true });
+    else if (p.state === 'queue') drawPerson(g, { ...p, y: HALL.floorY + 28 }, time);
     else drawPerson(g, p, time);
   }
   if (S.critic) {
     const c = S.critic;
-    drawPerson(g, { ...c, shirt: '#c9a46a', skin: '#f3d3b0', hair: '#5a3a1e', dir: c.state === 'out' ? 1 : -1, y: c.state === 'judge' ? HALL.floorY + 20 : c.y, state: c.state === 'judge' ? 'idle' : 'go' }, time, { hat: '#3a2e22', badge: true, pad: true, coat: '#c9a46a', pants: '#3a2e22', scale: 1.22 });
-    if (!c.thought) bubble(g, c.x, (c.state === 'judge' ? HALL.floorY + 20 : c.y) - 74, c.state === 'judge' ? 'Taking notes…' : 'CRITIC');
+    drawPerson(g, { ...c, shirt: '#c9a46a', skin: '#f3d3b0', hair: '#5a3a1e', dir: c.state === 'out' ? 1 : -1, y: c.state === 'judge' ? HALL.floorY + 22 : c.y, state: c.state === 'judge' ? 'idle' : 'go' }, time, { hat: '#3a2e22', badge: true, pad: true, coat: '#c9a46a', pants: '#3a2e22', scale: 1.22 });
+    if (!c.thought) bubble(g, c.x, (c.state === 'judge' ? HALL.floorY + 22 : c.y) - 74, c.state === 'judge' ? 'Taking notes…' : 'CRITIC');
   }
   // money in flight and floating labels
   for (const f of S.fx) {
-    if (f.kind === 'coin') drawCoin(g, f.x, f.y, 7);
+    if (f.kind === 'coin') drawCoin(g, f.x, f.y, 10);
     else {
       g.save(); g.globalAlpha = Math.min(1, f.life * 1.5);
-      g.font = 'bold 15px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = 4; g.strokeStyle = INK; g.strokeText(f.text, f.x, f.y); g.fillStyle = f.color; g.fillText(f.text, f.x, f.y);
+      g.font = '900 18px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 4.5; g.strokeStyle = INK; g.strokeText(f.text, f.x, f.y); g.fillStyle = f.color; g.fillText(f.text, f.x, f.y);
       g.restore();
     }
   }

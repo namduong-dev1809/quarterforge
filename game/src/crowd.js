@@ -2,9 +2,10 @@
 // machine by how much it pulls them, queue, play, pay, maybe grab fries, and leave. Every coin
 // they drop flies up to the cash counter.
 
-import { GENRE_KEYS, RIG_TAKE, RIG_MOOD, SNACK_PRICE, FIRST_NAMES } from './config.js';
-import { DOOR_X, LANE_Y, HALL, slotX, CASH_TARGET } from './layout.js';
+import { GENRE_KEYS, RIG_TAKE, RIG_MOOD, SNACK_PRICE, FIRST_NAMES, COHORTS, COHORT_KEYS } from './config.js';
+import { DOOR_X, HALL, slotX, CASH_TARGET } from './layout.js';
 import { pull, willingToPay, trendNow, expectedVisitors, arrivalProfile } from './demand.js';
+import { spendSynergyMult, snackSynergyBonus, hasJukebox } from './synergy.js';
 
 const WALK = 120; // px per sim second
 const SHIRTS = ['#f2c14e', '#4ecdc4', '#ff6b6b', '#6c8cff', '#f78fb3', '#9ad15a', '#f5f1e6', '#ff9f43'];
@@ -13,14 +14,23 @@ const HAIR = ['#2b1d14', '#5a3a1e', '#c98b3a', '#1c1c28', '#8a2c2c', '#e8d18a'];
 
 export function spawnVisitor(S, opts = {}) {
   const t = trendNow(S);
-  const fav = S.rng.chance(0.35) ? t.hot : S.rng.pick(GENRE_KEYS);
+  const cohort = opts.cohort || S.rng.pick(COHORT_KEYS);
+  const def = COHORTS[cohort];
+  let fav;
+  if (cohort === 'kid') fav = S.rng.chance(0.55) ? 'puzzle' : S.rng.chance(0.4) ? t.hot : S.rng.pick(GENRE_KEYS);
+  else if (cohort === 'pro') fav = S.rng.chance(0.6) ? S.rng.pick(['shooter', 'fighter']) : S.rng.pick(GENRE_KEYS);
+  else if (cohort === 'date') fav = S.rng.chance(0.55) ? 'rhythm' : S.rng.pick(GENRE_KEYS);
+  else fav = S.rng.chance(0.35) ? t.hot : S.rng.pick(GENRE_KEYS);
+  const hired = new Set(['dev', 'tech', 'clerk'].flatMap((r) => S.staff[r].map((m) => m.name)));
+  const pool = FIRST_NAMES.filter((n) => !hired.has(n));
+  const name = S.rng.pick(pool.length ? pool : FIRST_NAMES);
   const p = {
-    id: S.nextId++, kind: 'visitor', name: S.rng.pick(FIRST_NAMES),
-    x: DOOR_X + 30, y: LANE_Y + S.rng.range(-6, 22), tx: DOOR_X - 40,
+    id: S.nextId++, kind: 'visitor', name, cohort,
+    x: DOOR_X + 30, y: S.rng.range(518, 586), tx: DOOR_X - 40,
     state: 'in', timer: 0, slot: -1, visits: 0, seen: [],
-    budget: S.rng.range(6, 18) * (S.rep > 3.5 ? 1.15 : 1), spent: 0,
-    fav, mood: 0, thought: null, thoughtT: 0,
-    shirt: S.rng.pick(SHIRTS), skin: S.rng.pick(SKIN), hair: S.rng.pick(HAIR), kid: S.rng.chance(0.3),
+    budget: S.rng.range(def.budget[0], def.budget[1]) * (S.rep > 3.5 ? 1.15 : 1), spent: 0,
+    fav, mood: 0, thought: null, thoughtT: 0, plush: false,
+    shirt: S.rng.pick(SHIRTS), skin: S.rng.pick(SKIN), hair: S.rng.pick(HAIR), kid: cohort === 'kid',
     phase: S.rng.range(0, 6), jx: S.rng.range(-18, 18),
     ...opts,
   };
@@ -36,7 +46,8 @@ function say(p, text, t = 1.6) { p.thought = text; p.thoughtT = t; }
 
 function coin(S, x, y, amount) {
   S.fx.push({ kind: 'coin', x, y, x0: x, y0: y, t: 0, dur: 0.9 + S.rng.range(0, 0.3) });
-  S.fx.push({ kind: 'text', x, y: y - 10, text: `+$${amount.toFixed(2)}`, color: '#ffd84a', life: 1.1 });
+  S.fx.push({ kind: 'text', x, y: y - 10, text: `+$${amount.toFixed(2)}`, color: '#ffd84a', life: 1.15 });
+  S.cashPulse = (S.cashPulse || 0) + 1;
 }
 
 export function choose(S, p) {
@@ -44,7 +55,8 @@ export function choose(S, p) {
   const opts = [];
   S.slots.forEach((s, i) => {
     if (i === p.lastSlot) return;
-    const w = pull(S, s, p.fav) * (p.seen.includes(i) ? 0.6 : 1);
+    const qWeight = 1 / (1 + (s.queue?.length || 0) * 0.55);
+    const w = pull(S, s, p.fav, p.cohort, i) * (p.seen.includes(i) ? 0.6 : 1) * qWeight;
     if (w > 0.12) { opts.push([i, w * w]); total += w * w; }
   });
   if (!opts.length) {
@@ -59,8 +71,9 @@ export function choose(S, p) {
 
 function snackOrLeave(S, p) {
   const bar = S.slots.findIndex((s) => s.type === 'snack');
-  if (bar >= 0 && p.budget >= SNACK_PRICE && S.rng.chance(0.62) && !p.snacked) {
-    p.slot = bar; p.tx = slotX(bar) + 10; p.state = 'snack-go'; return;
+  const chance = Math.min(0.95, 0.62 + snackSynergyBonus(S) + (p.cohort === 'date' ? 0.15 : 0));
+  if (bar >= 0 && p.budget >= SNACK_PRICE && S.rng.chance(chance) && !p.snacked) {
+    p.slot = bar; p.tx = slotX(bar) + 10; p.state = 'snack-go'; p.returnAfterSnack = false; return;
   }
   p.slot = -1; p.tx = DOOR_X + 40; p.state = 'out';
 }
@@ -69,7 +82,11 @@ function arrive(S, p) {
   const s = S.slots[p.slot];
   if (!s || !s.type || s.broken) { say(p, s?.broken ? 'Broken?!' : 'Huh.'); return choose(S, p); }
   if (s.user && s.user !== p.id) {
-    if (s.queue.length >= 3) { say(p, 'Too busy'); return choose(S, p); }
+    if (s.queue.length >= 3) {
+      say(p, 'Too busy');
+      if (!p.turnedAway) { p.turnedAway = true; S.today.lost.busy += Math.min(p.budget, 4); }
+      return choose(S, p);
+    }
     s.queue.push(p.id); p.state = 'queue'; return;
   }
   startPlay(S, p, s);
@@ -77,13 +94,14 @@ function arrive(S, p) {
 
 function startPlay(S, p, s) {
   const price = s.type === 'claw' ? 1 : s.price;
-  if (price > willingToPay(S, s, p.fav) * S.rng.range(0.85, 1.25) || price > p.budget) {
+  if (price > willingToPay(S, s, p.fav, p.cohort) * S.rng.range(0.85, 1.25) || price > p.budget) {
     say(p, price > p.budget ? 'Out of cash' : 'Pricey!');
     if (price <= p.budget) S.today.lost.pricey += price;
     releaseSlot(S, s, p);
     return choose(S, p);
   }
-  s.user = p.id; p.state = 'play'; p.timer = S.rng.range(0.6, 1.0);
+  s.user = p.id; p.state = 'play';
+  p.timer = S.rng.range(0.6, 1.0) * (s.coop ? 0.62 : 1);
   p.x = slotX(p.slot) + (s.type === 'snack' ? 10 : 0);
 }
 
@@ -91,8 +109,9 @@ function finishPlay(S, p, s) {
   const isClaw = s.type === 'claw';
   const price = isClaw ? 1 : s.price;
   const q = isClaw ? 0.5 : s.board.q;
-  const credits = isClaw ? 1 + S.rng.int(2) : 6 + Math.floor(q * 6 * S.rng()) + (s.upgraded ? 2 : 0);
-  let take = price * credits * (s.rigged ? RIG_TAKE : 1);
+  const credits = isClaw ? 2 + S.rng.int(3) : 6 + Math.floor(q * 6 * S.rng()) + (s.upgraded ? 2 : 0);
+  const synSpend = spendSynergyMult(S, p.slot);
+  let take = price * credits * (s.rigged ? RIG_TAKE : 1) * synSpend;
   take = Math.min(take, Math.floor(p.budget / 0.25) * 0.25);
   if (take > 0) {
     p.budget -= take; p.spent += take; S.cash += take;
@@ -100,17 +119,34 @@ function finishPlay(S, p, s) {
     S.today.plays += credits; s.plays += credits; s.earned += take;
     coin(S, slotX(p.slot), HALL.floorY - 150, take);
   }
-  p.mood += isClaw ? (S.rng.chance(0.25) ? 0.6 : -0.05) : (q - 0.42) * 0.9;
+  if (isClaw) {
+    const won = S.rng.chance(0.32);
+    p.mood += won ? 0.65 : -0.04;
+    if (won) p.plush = true;
+    say(p, won ? 'Got plush!' : 'So close');
+  } else {
+    p.mood += (q - 0.42) * 0.9;
+  }
+  if (hasJukebox(S)) p.mood += 0.08;
   if (s.rigged) {
     p.mood += RIG_MOOD; S.today.angry++;
+    S.riggedToday = true;
+    S.suspicion = Math.min(100, (S.suspicion || 0) + (p.cohort === 'regular' ? 5 : 3.5));
+    S.rep = Math.max(0, S.rep - (p.cohort === 'regular' ? 0.03 : 0.022));
     say(p, 'RIGGED?!', 2.2);
-  } else if (isClaw) say(p, p.mood > 0.3 ? 'Got one!' : 'So close');
-  else if (q > 0.7) say(p, 'Great game!');
-  else if (q < 0.4) say(p, 'Meh');
+  } else if (!isClaw) {
+    if (q > 0.7) say(p, 'Great game!');
+    else if (q < 0.4) say(p, 'Meh');
+  }
   s.wear += 0.0016 * credits * (s.rigged ? 1.5 : 1) * (1.25 - q * 0.35);
   if (s.wear >= 1 && !isClaw) { s.broken = true; s.wear = 1; say(p, 'It died!'); }
   releaseSlot(S, s, p);
   p.visits++; p.lastSlot = p.slot;
+  const bar = S.slots.findIndex((x) => x.type === 'snack');
+  const midSnackChance = (S.staff.clerk.length ? 0.38 : 0.24) + snackSynergyBonus(S) + (p.cohort === 'date' ? 0.14 : 0);
+  if (bar >= 0 && p.visits >= 2 && !p.snacked && p.budget >= SNACK_PRICE && S.rng.chance(midSnackChance)) {
+    p.slot = bar; p.tx = slotX(bar) + 10; p.state = 'snack-go'; p.returnAfterSnack = true; return;
+  }
   if (p.budget >= 0.5 && p.visits < 6 && S.rng.chance(0.86)) choose(S, p);
   else snackOrLeave(S, p);
 }
@@ -156,10 +192,16 @@ export function stepCrowd(S, dt) {
         if (!s?.type) { choose(S, p); break; }
         if (walk(p, dt)) arrive(S, p);
         break;
-      case 'queue':
+      case 'queue': {
         if (!s?.type || s.broken) { releaseSlot(S, s || {}, p); say(p, 'Ugh.'); choose(S, p); break; }
-        if ((p.wait = (p.wait || 0) + dt) > 7) { releaseSlot(S, s, p); say(p, 'Too slow'); p.wait = 0; choose(S, p); }
+        const maxWait = (S.staff.clerk.length ? 9.5 : 7) + (hasJukebox(S) ? 2 : 0);
+        if ((p.wait = (p.wait || 0) + dt) > maxWait) {
+          releaseSlot(S, s, p); say(p, 'Too slow'); p.wait = 0;
+          if (!p.turnedAway) { p.turnedAway = true; S.today.lost.busy += Math.min(p.budget, 4); }
+          choose(S, p);
+        }
         break;
+      }
       case 'play':
         if (!s?.type) { choose(S, p); break; }
         if ((p.timer -= dt) <= 0) finishPlay(S, p, s);
@@ -172,9 +214,10 @@ export function stepCrowd(S, dt) {
           p.snacked = true;
           if (S.snacks > 0 && S.slots[p.slot]?.type === 'snack') {
             S.snacks--; p.budget -= SNACK_PRICE; S.cash += SNACK_PRICE; S.today.income.snacks += SNACK_PRICE;
-            coin(S, p.x, HALL.floorY - 110, SNACK_PRICE); say(p, 'Fries!', 1); p.mood += 0.15;
+            coin(S, p.x, HALL.floorY - 110, SNACK_PRICE); say(p, 'Fries!', 1.2); p.mood += 0.15;
           } else { say(p, 'Sold out?!'); S.today.lost.stockout += SNACK_PRICE; p.mood -= 0.15; }
-          p.slot = -1; p.tx = DOOR_X + 40; p.state = 'out';
+          if (p.returnAfterSnack && p.budget >= 0.5 && p.visits < 6) { p.returnAfterSnack = false; choose(S, p); }
+          else { p.slot = -1; p.tx = DOOR_X + 40; p.state = 'out'; }
         }
         break;
       case 'out':

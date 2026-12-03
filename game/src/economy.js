@@ -8,7 +8,8 @@ import { stepStudio } from './studio.js';
 import { stepStaff, staffDayEnd, wagesPerDay } from './staff.js';
 import { stepCritic } from './critic.js';
 import { assetValue } from './floor.js';
-import { trendNow, trendNext } from './demand.js';
+import { trendNow, trendNext, expectedVisitors } from './demand.js';
+import { hasJukebox } from './synergy.js';
 import { GENRES } from './config.js';
 
 export const monthOf = (day) => Math.floor(day / DAYS_PER_MONTH);
@@ -36,7 +37,15 @@ export function endDay(S) {
   S.today.cost.wages += wagesPerDay(S);
   S.cash -= rentToday(S) + machines.reduce((a, s) => a + BUILDINGS[s.type].upkeep, 0) + wagesPerDay(S);
   staffDayEnd(S);
-  for (const s of S.slots) if (s.board) s.board.novelty = Math.max(0, s.board.novelty - NOVELTY_DECAY * (s.board.genre === trendNow(S).hot ? 0.6 : 1));
+  const anyRiggedNow = S.slots.some((s) => s.rigged);
+  if (!anyRiggedNow && !S.riggedToday) S.suspicion = Math.max(0, (S.suspicion || 0) - 7);
+  S.riggedToday = false;
+  if (S.suspicion > 0) {
+    const missed = Math.max(0, expectedVisitors(S, S.rep, true) - expectedVisitors(S, S.rep, false));
+    S.today.lost.rig += missed * 3.2;
+  }
+  const jukeMult = hasJukebox(S) ? 0.75 : 1;
+  for (const s of S.slots) if (s.board) s.board.novelty = Math.max(0, s.board.novelty - NOVELTY_DECAY * jukeMult * (s.board.genre === trendNow(S).hot ? 0.6 : 1));
   for (const b of S.boards) b.novelty = Math.max(0.4, b.novelty - NOVELTY_DECAY * 0.3);
 
   const income = sum(S.today.income), costs = sum(S.today.cost);
@@ -80,17 +89,30 @@ function finish(S, result) {
 export function closeMonth(S) {
   const m = S.month;
   const income = sum(m.income), costs = sum(m.cost);
+  const net = income - costs;
+  const grade = net >= 2400 && S.rep >= 4.0 && !m.rigCaught ? 'S'
+    : net >= 1400 && S.rep >= 3.4 && !m.rigCaught ? 'A'
+    : net >= 400 && S.rep >= 2.6 ? 'B'
+    : net >= 0 ? 'C' : 'D';
+  const milestones = [
+    { label: 'Trend Hit', ok: (m.trendHits || 0) > 0 || S.slots.some((s) => s.board && s.board.genre === trendNow(S).hot) },
+    { label: 'Zero Stockouts', ok: m.lost.stockout < 1 && S.slots.some((s) => s.type === 'snack') },
+    { label: 'First Sequel', ok: (m.sequels || 0) > 0 || Object.values(S.shippedGenres || {}).some((g) => g.seq > 1) },
+    m.rigCaught > 0 ? { label: 'Caught Rigging', bad: true } : { label: 'Clean Books', ok: true },
+  ];
   return {
-    month: monthOf(S.day), income: { ...m.income }, cost: { ...m.cost }, net: income - costs, incomeTotal: income, costTotal: costs,
+    month: monthOf(S.day), income: { ...m.income }, cost: { ...m.cost }, net, incomeTotal: income, costTotal: costs,
+    grade, milestones,
     days: [...m.days], visitors: m.visitors, plays: m.plays, angry: m.angry, worth: netWorth(S), cash: S.cash, rep: S.rep,
     avoidable: diagnose(m), reviews: S.reviews.filter((r) => r.day >= S.day - DAYS_PER_MONTH),
-    machines: S.slots.map((s, i) => ({ i, type: s.type, title: s.board?.title, genre: s.board?.genre, earned: s.earned || 0, plays: s.plays || 0, stale: !!(s.board && s.board.novelty < 0.38), rigged: !!s.rigged, price: s.price })).filter((x) => x.type && x.type !== 'tokens' && x.type !== 'snack'),
+    machines: S.slots.map((s, i) => ({ i, type: s.type, title: s.board?.title, genre: s.board?.genre, earned: s.earned || 0, plays: s.plays || 0, stale: !!(s.board && s.board.novelty < 0.38), rigged: !!s.rigged, price: s.price })).filter((x) => x.type && x.type !== 'tokens' && x.type !== 'snack' && x.type !== 'jukebox'),
   };
 }
 
 export function diagnose(m) {
   const items = [
-    { key: 'rig', amount: m.lost.rig, text: `Rigged cabinets caught by the critic (${m.rigCaught}x): the crowd stayed away` },
+    { key: 'rig', amount: m.lost.rig, text: `Rigged cabinets & suspicion (${m.rigCaught}x caught): the crowd stayed away` },
+    { key: 'busy', amount: m.lost.busy, text: 'Queues turned busy crowds away — add capacity or Co-op Deck' },
     { key: 'broken', amount: m.lost.broken, text: 'Broken machines stood dark waiting for repairs' },
     { key: 'pricey', amount: m.lost.pricey, text: 'Players walked away from over-priced cabinets' },
     { key: 'stockout', amount: m.lost.stockout, text: 'The snack bar ran out of fries' },

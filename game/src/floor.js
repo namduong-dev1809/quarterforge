@@ -1,8 +1,9 @@
 // What the player does to the floor: build into a slot, set a cabinet's price, rig it, upgrade it,
 // swap a fresh board in, sell it, restock the snack bar.
 
-import { BUILDINGS, PLAY_PRICES, UPGRADE_COST, SWAP_COST, RESTOCK_UNITS, SNACK_COST } from './config.js';
+import { BUILDINGS, PLAY_PRICES, UPGRADE_COST, COOP_COST, SWAP_COST, RESTOCK_UNITS, SNACK_COST } from './config.js';
 import { logEvent } from './state.js';
+import { trendNow } from './demand.js';
 
 export function buildCost(type) { return BUILDINGS[type].cost; }
 
@@ -20,11 +21,12 @@ export function build(S, i, type) {
   const cost = buildCost(type);
   S.cash -= cost;
   S.today.cost.builds += cost;
-  const slot = { type, built: S.day, wear: 0, broken: false, upgraded: false, rigged: false, price: 0.5, plays: 0, earned: 0, queue: [] };
+  const slot = { type, built: S.day, wear: 0, broken: false, upgraded: false, coop: false, rigged: false, price: 0.5, plays: 0, earned: 0, queue: [] };
   if (type === 'cabinet') {
     slot.board = bestBoard(S);
     S.boards.splice(S.boards.indexOf(slot.board), 1);
     slot.price = slot.board.q > 0.7 ? 0.75 : 0.5;
+    if (slot.board.genre === trendNow(S).hot) S.month.trendHits = (S.month.trendHits || 0) + 1;
   }
   if (type === 'snack') S.snacks = Math.max(S.snacks, 20);
   S.slots[i] = slot;
@@ -47,7 +49,8 @@ export function toggleRig(S, i) {
   const slot = S.slots[i];
   if (slot?.type !== 'cabinet') return;
   slot.rigged = !slot.rigged;
-  logEvent(S, slot.rigged ? `Cabinet ${i + 1} rigged: it eats more quarters. Players will notice. So will the critic.` : `Cabinet ${i + 1} set fair again.`, slot.rigged ? 'bad' : 'info');
+  if (slot.rigged) S.riggedToday = true;
+  logEvent(S, slot.rigged ? `Cabinet ${i + 1} rigged: it eats more quarters. Suspicion rises & the critic notices.` : `Cabinet ${i + 1} set fair again.`, slot.rigged ? 'bad' : 'info');
 }
 
 export function upgrade(S, i) {
@@ -57,6 +60,16 @@ export function upgrade(S, i) {
   S.cash -= UPGRADE_COST; S.today.cost.builds += UPGRADE_COST;
   slot.upgraded = true;
   logEvent(S, `Cabinet ${i + 1} got a deluxe seat and speakers.`);
+  return null;
+}
+
+export function coopUpgrade(S, i) {
+  const slot = S.slots[i];
+  if (slot?.type !== 'cabinet' || slot.coop) return 'Co-op Deck already fitted.';
+  if (S.cash < COOP_COST) return `Need $${COOP_COST}.`;
+  S.cash -= COOP_COST; S.today.cost.builds += COOP_COST;
+  slot.coop = true;
+  logEvent(S, `Cabinet ${i + 1} fitted with a 2P Co-op Deck (faster plays, higher throughput).`);
   return null;
 }
 
@@ -96,6 +109,6 @@ export function restock(S) {
 
 export function assetValue(S) {
   let v = 0;
-  for (const s of S.slots) if (s.type) v += BUILDINGS[s.type].cost * 0.5 + (s.upgraded ? 100 : 0);
+  for (const s of S.slots) if (s.type) v += BUILDINGS[s.type].cost * 0.5 + (s.upgraded ? 100 : 0) + (s.coop ? 80 : 0);
   return v + S.boards.length * 80;
 }

@@ -1,7 +1,7 @@
 // Full screens over the hall: the title, the crew + visitors view, the month's profit ledger and
 // the end of the run.
 
-import { STAFF, GENRES, GOAL_WORTH, LAST_DAY } from './config.js';
+import { STAFF, GENRES, COHORTS, COHORT_KEYS, GOAL_WORTH, LAST_DAY } from './config.js';
 import { money, stars } from './hud.js';
 import { drawPerson } from './sprites.js';
 import { monthOf, netWorth, closeMonth } from './economy.js';
@@ -14,14 +14,15 @@ export function showModal(html) { if (html !== shown) { shown = html; $('modal')
 export function hideModal() { shown = ''; $('modal').classList.add('hidden'); $('modal').innerHTML = ''; }
 
 export function titleScreen() {
-  showModal(`<div class="shade" style="background:linear-gradient(90deg,rgba(20,12,32,0.15),rgba(20,12,32,0.72) 35%)"></div>
+  showModal(`<div class="shade" style="background:linear-gradient(90deg,rgba(20,12,32,0.08),rgba(20,12,32,0.58) 38%)"></div>
     <div class="title-logo">
       <div class="tag">ARCADE HALL TYCOON</div>
       <h1>QUARTER<br>FORGE</h1>
-      <p>Make games in the back room. Ship them as cabinets. Fill the floor with players and their quarters, before rent eats you alive.</p>
-      <div class="loop"><span>Code a game</span><span>→ Build a cabinet</span><span>→ Price it</span><span>→ Chase the trend</span><span>→ Don't rig it…</span></div>
+      <p>Make games in the back room. Ship them as cabinets. Wire neighbor synergies and fill the floor before rent eats you alive.</p>
+      <div class="pills"><span>5 Genres</span><span>3 Tiers</span><span>5 Floor Units</span><span>4 Guest Cohorts</span><span>3 Crew</span><span>84 Days</span></div>
+      <div class="loop"><span>Code a game</span><span>→ Build & pair</span><span>→ Price it</span><span>→ Chase the trend</span><span>→ Don't rig it…</span></div>
       <button class="start" data-act="start">▶ Open the Hall</button>
-      <div class="keys">Mouse: cards, slots, buttons · 1-4 build · [ ] price · X rig · G start a game · Space pause · F speed · L ledger · C crew</div>
+      <div class="keys">Mouse: cards, slots, buttons · 1-5 build · [ ] price · X rig · U/O upgrade · G start game · Space pause · F speed · L ledger · C crew</div>
       <div class="keys">Goal: net worth ${money(GOAL_WORTH)} by day ${LAST_DAY}. Three closing times in the red and the bank takes the keys.</div>
     </div>`);
 }
@@ -41,7 +42,18 @@ const LOOK = {
 
 export function crewScreen(S) {
   const crew = ['dev', 'tech', 'clerk'].flatMap((role) => S.staff[role].map((m, k) => ({ m, role, k })));
-  const visitors = S.people.filter((p) => p.kind === 'visitor').slice(0, 9);
+  const allVisitors = S.people.filter((p) => p.kind === 'visitor');
+  const seenNames = new Set();
+  const visitors = [];
+  for (const p of allVisitors) {
+    if (seenNames.has(p.name)) continue;
+    seenNames.add(p.name);
+    visitors.push(p);
+    if (visitors.length >= 6) break;
+  }
+  const counts = {};
+  for (const k of COHORT_KEYS) counts[k] = 0;
+  for (const p of allVisitors) counts[p.cohort || 'regular'] = (counts[p.cohort || 'regular'] || 0) + 1;
   showModal(`<div class="sheet staff-sheet">
     <div class="kicker">Crew & visitors</div><h2>Who runs the hall</h2>
     <div class="roster">${crew.map(({ m, role, k }) => {
@@ -52,9 +64,13 @@ export function crewScreen(S) {
     }).join('') || '<div class="muted">Nobody yet.</div>'}</div>
     <div class="hire-row">${Object.keys(STAFF).map((r) => `<button data-act="hire" data-arg="${r}" ${S.staff[r].length >= STAFF[r].max ? 'disabled' : ''}>Hire ${STAFF[r].name} · ${money(STAFF[r].wage)}/day</button>`).join('')}</div>
     <div class="hire-row">${Object.keys(STAFF).map((r) => `<button style="background:#e2d8ee" data-act="fire" data-arg="${r}" ${S.staff[r].length ? '' : 'disabled'}>Let a ${STAFF[r].name.toLowerCase()} go</button>`).join('')}</div>
-    <div class="section-h">On the floor now · ${visitors.length} of ${S.people.length}</div>
-    <div class="visitors">${visitors.map((p) => `<div class="visitor"><b>${p.name}</b> · loves ${GENRES[p.fav].name}<br>
-      spent ${money(p.spent)} · ${p.mood > 0.2 ? '😀 happy' : p.mood < -0.2 ? '😠 annoyed' : '🙂 ok'}<br><span class="muted">${p.state === 'play' ? 'playing' : p.state === 'queue' ? 'queueing' : p.state === 'out' ? 'leaving' : 'browsing'}${p.thought && p.thoughtT > 0 ? ` · "${p.thought}"` : ''}</span></div>`).join('') || '<div class="muted">The floor is empty.</div>'}</div>
+    <div class="section-h">Guest Mix · ${allVisitors.length} on the floor</div>
+    <div class="cohort-bar">${COHORT_KEYS.map((k) => `<div class="cohort-pill"><span class="cdot" style="background:${COHORTS[k].color}"></span><b>${COHORTS[k].name}s: ${counts[k]}</b><small>${COHORTS[k].hint}</small></div>`).join('')}</div>
+    <div class="visitors">${visitors.map((p) => {
+      const c = COHORTS[p.cohort || 'regular'];
+      return `<div class="visitor"><b>${p.name}</b> <span class="cbadge" style="background:${c.color}">${c.name}</span><br>
+      loves ${GENRES[p.fav].name} · ${money(p.spent)} · ${p.mood > 0.2 ? '😀' : p.mood < -0.2 ? '😠' : '🙂'}<br><span class="muted">${p.state === 'play' ? 'playing' : p.state === 'queue' ? 'queueing' : p.state === 'out' ? 'leaving' : 'browsing'}${p.thought && p.thoughtT > 0 ? ` · "${p.thought}"` : ''}</span></div>`;
+    }).join('') || '<div class="muted">The floor is empty.</div>'}</div>
     <div style="position:absolute;right:16px;top:14px"><button data-act="close">Close (Esc)</button></div>
   </div>`);
 }
@@ -78,9 +94,15 @@ export function ledgerScreen(S, report, final) {
   const zero = 170 * (neg / (max + neg || 1));
   const av = r.avoidable.filter((a) => a.amount > 0);
   const worst = days.length ? days.reduce((a, b) => (b.net < a.net ? b : a)) : null;
+  const grade = r.grade || (r.net >= 1500 ? 'A' : r.net >= 400 ? 'B' : r.net >= 0 ? 'C' : 'D');
+  const milestones = r.milestones || [];
   showModal(`<div class="shade"></div><div class="sheet ledger-sheet">
-    <div class="kicker">${report ? `Month ${r.month} closed` : `Month ${monthOf(S.day) + 1} so far`} · Profit & loss</div>
-    <h2>The Ledger: ${r.net >= 0 ? 'in the black' : 'in the red'} ${money(r.net)}</h2>
+    <div class="ledger-head">
+      <div><div class="kicker">${report ? `Month ${r.month} closed` : `Month ${monthOf(S.day) + 1} so far`} · Profit & loss</div>
+      <h2>The Ledger: ${r.net >= 0 ? 'in the black' : 'in the red'} ${money(r.net)}</h2></div>
+      <div class="grade-badge g-${grade}"><small>GRADE</small><b>${grade}</b></div>
+    </div>
+    ${milestones.length ? `<div class="milestones">${milestones.map((m) => `<span class="ms-pill ${m.bad ? 'bad' : m.ok ? 'ok' : ''}">${m.bad ? '✗' : m.ok ? '✓' : '○'} ${m.label}</span>`).join('')}</div>` : ''}
     <div class="bigline"><div><small>Income</small><b class="up" style="color:#2f9d6a">${money(r.incomeTotal)}</b></div><div><small>Costs</small><b style="color:#c0283c">${money(r.costTotal)}</b></div>
       <div><small>Net</small><b style="color:${r.net >= 0 ? '#2f9d6a' : '#c0283c'}">${money(r.net)}</b></div><div><small>Visitors · plays</small><b style="font-size:20px">${r.visitors.toLocaleString("en-US")} · ${r.plays.toLocaleString("en-US")}</b></div>
       <div><small>Net worth · goal</small><b>${money(r.worth)}</b> <span style="font-size:12px">/ ${money(GOAL_WORTH)}</span></div></div>
