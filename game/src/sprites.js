@@ -93,6 +93,7 @@ export function drawCabinet(g, cx, floor, slot, time) {
   box(g, x + 22, y + 128, 26, 30, '#3a3046', 3);
   g.fillStyle = slot.rigged ? '#ff3b3b' : '#ffd84a'; g.fillRect(x + 31, y + 134, 8, 3);
   g.fillStyle = '#ffe9a8'; g.font = 'bold 9px sans-serif'; g.fillText(`$${slot.price.toFixed(2)}`, cx, y + 148);
+  genreKit(g, b.genre, cx, x, y, w, floor, time);
   if (slot.upgraded) { // deluxe seat + speaker
     box(g, x - 16, floor - 34, 14, 34, '#55407a', 3); box(g, x + w + 2, y + 34, 10, 22, '#2a2236', 2);
     g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(x + w + 7, y + 45, 3, 0, 7); g.fill();
@@ -100,6 +101,49 @@ export function drawCabinet(g, cx, floor, slot, time) {
   if (b.novelty < 0.38) { cobweb(g, x - 2, y + 26, 26); g.fillStyle = 'rgba(120,120,130,0.28)'; g.fillRect(x, y + 26, w, h - 26); }
   if (slot.rigged) tag(g, cx, y - 14, 'RIGGED', '#ff3b3b', '#fff');
   if (slot.broken) sparks(g, cx, y + 60, time);
+}
+
+// Each genre's cabinet gets its own hardware, so the floor reads by silhouette alone.
+function genreKit(g, genre, cx, x, y, w, floor, time) {
+  const c = GENRES[genre].color;
+  g.save(); g.lineWidth = 2.5; g.strokeStyle = INK;
+  if (genre === 'racer') {
+    // steering wheel on the deck and a bucket seat beside the cabinet
+    g.beginPath(); g.arc(cx, y + 98, 11, 0, 7); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); g.lineWidth = 2.5;
+    g.beginPath(); g.arc(cx, y + 98, 11, 0, 7); g.strokeStyle = '#d8d2c2'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = INK; g.lineWidth = 2.5;
+    box(g, x - 30, floor - 46, 24, 46, '#2a2236', 6); box(g, x - 34, floor - 62, 12, 30, c, 4);
+    for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#f5f1e6' : INK; g.fillRect(x + w - 8, y + 30 + k * 8, 6, 8); }
+  } else if (genre === 'shooter') {
+    // two light guns on coiled cords
+    for (const side of [-1, 1]) {
+      const gx = cx + side * (w / 2 + 6), gy = y + 112;
+      g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx + side * 22, y + 104);
+      for (let k = 1; k <= 5; k++) g.lineTo(cx + side * (22 + k * 2.5), y + 104 + k * 2 + (k % 2 ? 3 : -3));
+      g.stroke(); g.lineWidth = 2.5;
+      g.fillStyle = side < 0 ? '#ff4f7b' : '#3fd6e6';
+      g.beginPath(); g.moveTo(gx - 9 * side, gy); g.lineTo(gx + 9 * side, gy); g.lineTo(gx + 9 * side, gy + 7); g.lineTo(gx, gy + 7); g.lineTo(gx - 2 * side, gy + 16); g.lineTo(gx - 8 * side, gy + 16); g.closePath(); g.fill(); g.stroke();
+    }
+  } else if (genre === 'puzzle') {
+    // tall light tower of falling-block bulbs above the marquee
+    box(g, cx - 12, y - 46, 24, 46, '#2a2236', 4);
+    const cols = ['#3fd6e6', '#ffd84a', '#ff4f7b', '#a77bff'];
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx, y - 38 + k * 10, 4, 0, 7); g.fillStyle = cols[(k + Math.floor(time * 2)) % 4]; g.fill(); g.lineWidth = 1.5; g.stroke(); }
+  } else if (genre === 'fighter') {
+    // wide two-player deck with spiky side art
+    box(g, x - 14, y + 98, w + 28, 16, shade(c, -0.25), 4);
+    for (const px of [x - 2, x + w - 22]) { g.fillStyle = INK; g.fillRect(px + 6, y + 90, 3, 9); g.beginPath(); g.arc(px + 7.5, y + 90, 4, 0, 7); g.fillStyle = '#ffd84a'; g.fill(); g.stroke(); }
+    g.fillStyle = '#ffd84a';
+    for (const sx of [x - 4, x + w + 4]) { g.beginPath(); g.moveTo(sx, y + 40); g.lineTo(sx + (sx < cx ? -10 : 10), y + 52); g.lineTo(sx, y + 60); g.lineTo(sx + (sx < cx ? -8 : 8), y + 72); g.lineTo(sx, y + 80); g.fill(); g.stroke(); }
+  } else if (genre === 'rhythm') {
+    // dance pad on the floor and speaker horns on top
+    g.fillStyle = '#2a2236'; g.beginPath(); g.moveTo(x - 10, floor); g.lineTo(x + w + 10, floor); g.lineTo(x + w + 22, floor + 16); g.lineTo(x - 22, floor + 16); g.closePath(); g.fill(); g.stroke();
+    const arrows = ['#ff4f7b', '#3fd6e6', '#b8ef4f', '#ffd84a'];
+    for (let k = 0; k < 4; k++) { g.fillStyle = (Math.floor(time * 4) % 4) === k ? '#ffffff' : arrows[k]; g.fillRect(x - 8 + k * ((w + 16) / 4) + 3, floor + 3, (w + 16) / 4 - 6, 10); }
+    for (const sx of [x + 4, x + w - 18]) box(g, sx, y - 20, 14, 18, '#2a2236', 3);
+    g.fillStyle = c; g.beginPath(); g.arc(x + 11, y - 11, 4, 0, 7); g.arc(x + w - 11, y - 11, 4, 0, 7); g.fill();
+  }
+  g.restore();
 }
 
 export function drawClaw(g, cx, floor, slot, time) {

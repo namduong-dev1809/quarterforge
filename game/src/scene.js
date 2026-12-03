@@ -26,6 +26,12 @@ function drawStreet(g, S, time) {
   // pavement
   g.fillStyle = '#8f8aa0'; g.fillRect(HALL.right, HALL.floorY + 30, 1280 - HALL.right, 48);
   g.fillStyle = '#6f6a82'; g.fillRect(HALL.right, HALL.floorY + 26, 1280 - HALL.right, 6);
+  // vertical neon blade sign on the facade
+  rr(g, HALL.right + 8, 120, 40, 190, 8); g.fillStyle = '#1b1226'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffb347'; g.stroke();
+  g.save(); g.font = '900 24px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = '#3fd6e6'; g.shadowBlur = 14; g.fillStyle = (Math.floor(time * 2) % 7) ? '#c9fbff' : '#4a8a90';
+  [...'ARCADE'].forEach((ch, k) => g.fillText(ch, HALL.right + 28, 140 + k * 30));
+  g.restore();
   // street lamp
   g.fillStyle = INK; g.fillRect(1250, 250, 5, 300); g.fillRect(1226, 250, 30, 5);
   g.beginPath(); g.arc(1228, 262, 9, 0, 7); g.fillStyle = S.t > 0.7 ? '#ffe27a' : '#cfcbe0'; g.fill(); g.stroke();
@@ -86,6 +92,15 @@ function drawBackroom(g, S, time) {
   tag(g, x0 + 58, BACKROOM.loftFloor + 30, 'WORKSHOP', '#ffb347', INK);
 
   // --- loft: desks, monitors, whiteboard, devs ---
+  // a window onto the street sky, plus a pinned genre chart
+  const [skyA, skyB] = sky(S.t);
+  const wg = g.createLinearGradient(0, HALL.ceil + 36, 0, HALL.ceil + 110);
+  wg.addColorStop(0, skyA); wg.addColorStop(1, skyB);
+  g.fillStyle = wg; g.fillRect(x0 + 24, HALL.ceil + 36, 100, 72);
+  g.fillStyle = 'rgba(40,30,70,0.45)'; g.fillRect(x0 + 30, HALL.ceil + 78, 22, 30); g.fillRect(x0 + 90, HALL.ceil + 64, 26, 44);
+  g.lineWidth = 4; g.strokeStyle = '#21182f'; g.strokeRect(x0 + 24, HALL.ceil + 36, 100, 72);
+  g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 74, HALL.ceil + 36); g.lineTo(x0 + 74, HALL.ceil + 108); g.moveTo(x0 + 24, HALL.ceil + 72); g.lineTo(x0 + 124, HALL.ceil + 72); g.stroke();
+  g.fillStyle = '#8a5a3c'; g.fillRect(x0 + 18, HALL.ceil + 108, 112, 6);
   const p = S.project;
   const devs = S.staff.dev;
   const gen = p ? GENRES[p.genre] : null;

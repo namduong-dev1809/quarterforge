@@ -44,7 +44,7 @@ button.on { background: var(--gold); }
 .bcard.on { background: var(--gold); box-shadow: 0 0 0 3px #fff3b5; }
 .bcard canvas { display: block; margin: 0 auto; width: 76px; height: 64px; }
 .bcard .nm { font-weight: 800; font-size: 13px; }
-.bcard .cost { position: absolute; right: 5px; top: 70px; background: var(--ink); color: var(--gold); border-radius: 5px; padding: 0 5px; font-weight: 800; font-size: 13px; }
+.bcard .cost { position: absolute; right: 4px; top: 4px; background: var(--ink); color: var(--gold); border-radius: 5px; padding: 0 5px; font-weight: 800; font-size: 13px; }
 .bcard .key { position: absolute; left: 5px; top: 4px; font-size: 10px; font-weight: 800; background: var(--ink); color: var(--cream); border-radius: 4px; padding: 0 4px; }
 .bcard p { margin: 1px 0 0; font-size: 10.5px; line-height: 1.2; }
 .row { display: flex; gap: 3px; flex-wrap: nowrap; margin-bottom: 5px; align-items: center; }
