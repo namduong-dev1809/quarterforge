@@ -172,7 +172,7 @@ export function drawEmptySlot(g, cx, floor, i, highlight, cost) {
 
 // --- people ---
 export function drawPerson(g, p, time, opts = {}) {
-  const s = p.kid ? 0.8 : 1;
+  const s = opts.scale || (p.kid ? 0.8 : 1);
   const x = p.x, y = p.y;
   const moving = ['in', 'go', 'out', 'booth-go', 'snack-go'].includes(p.state) || p.state === 'back';
   const step = moving ? Math.sin(p.phase || time * 6) : 0;

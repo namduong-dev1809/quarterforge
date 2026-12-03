@@ -21,7 +21,7 @@ export function spawnVisitor(S, opts = {}) {
     budget: S.rng.range(6, 18) * (S.rep > 3.5 ? 1.15 : 1), spent: 0,
     fav, mood: 0, thought: null, thoughtT: 0,
     shirt: S.rng.pick(SHIRTS), skin: S.rng.pick(SKIN), hair: S.rng.pick(HAIR), kid: S.rng.chance(0.3),
-    phase: S.rng.range(0, 6),
+    phase: S.rng.range(0, 6), jx: S.rng.range(-18, 18),
     ...opts,
   };
   S.people.push(p);
@@ -150,7 +150,7 @@ export function stepCrowd(S, dt) {
         if (walk(p, dt)) { p.state = 'booth'; p.timer = 0.7; }
         break;
       case 'booth':
-        if ((p.timer -= dt) <= 0) { p.budget *= 1.35; say(p, '+Tokens', 1); choose(S, p); }
+        if ((p.timer -= dt) <= 0) { p.budget *= 1.35; choose(S, p); }
         break;
       case 'go':
         if (!s?.type) { choose(S, p); break; }

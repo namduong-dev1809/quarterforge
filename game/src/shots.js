@@ -44,13 +44,14 @@ export function stageShot(name, seed) {
     };
     run(S, (s) => s.day === 12 && s.reviews.length && s.critic && s.critic.state === 'out', plan);
     for (let k = 0; k < 10; k++) step(S, 0.05);
-    const rig = S.slots.findIndex((x) => x.rigged);
-    S.selected = rig >= 0 ? { kind: 'slot', i: rig } : null;
+    S.selected = null;
     S.buildType = 'cabinet';
     return S;
   }
   if (name === 'crew') {
     run(S, (s) => s.day >= 33 && s.t > 0.62);
+    const cab = S.slots.findIndex((x) => x.type === 'cabinet');
+    S.selected = cab >= 0 && cab < 3 ? { kind: 'slot', i: cab } : null;
     return S;
   }
   if (name === 'ledger') {

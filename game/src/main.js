@@ -133,6 +133,7 @@ if (shot) {
   drawScene(g, S, 1.2);
   if (overlay === 'crew') crewScreen(S);
   if (shot === 'ledger') ledgerScreen(S, S.report);
+  if (shot === 'title') titleScreen();
   requestAnimationFrame(() => { drawScene(g, S, 1.2); window.__shotReady = true; });
 } else {
   S.mode = 'title';

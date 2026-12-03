@@ -2,6 +2,7 @@
 // seven slots in the middle, the street door on the right, then people, staff, coins and labels.
 
 import { GENRES, BUILDINGS, DEV_TIERS } from './config.js';
+import { trendNow, trendNext } from './demand.js';
 import { HALL, BACKROOM, DOOR_X, slotX, WORKSHOP_DOOR_X } from './layout.js';
 import { drawCabinet, drawClaw, drawTokenBooth, drawSnackBar, drawEmptySlot, drawPerson, drawCoin, rr, tag, hexA, bubble } from './sprites.js';
 
@@ -175,16 +176,58 @@ function drawStaffOnFloor(g, S, time) {
   }
 }
 
+function neon(g, text, x, y, size, color) {
+  g.save();
+  g.font = `900 ${size}px "Trebuchet MS", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = color; g.shadowBlur = 18; g.lineWidth = 3; g.strokeStyle = color; g.strokeText(text, x, y);
+  g.shadowBlur = 6; g.fillStyle = '#fff6e8'; g.fillText(text, x, y);
+  g.restore();
+}
+
+// Back-wall signage: the hall's neon name, this week's hot genre, and the last review pinned up.
+function drawWallSigns(g, S, time) {
+  rr(g, 560, 104, 400, 64, 12); g.fillStyle = '#1b1226'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffb347'; g.stroke();
+  neon(g, 'QUARTERFORGE', 760, 128, 34, '#ff4f7b');
+  g.fillStyle = '#9cf3fb'; g.font = 'bold 11px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.fillText('★  ARCADE  ·  GAMES MADE IN-HOUSE  ★', 760, 156);
+  const t = trendNow(S), nx = trendNext(S);
+  const hot = GENRES[t.hot];
+  rr(g, 990, 112, 150, 96, 8); g.fillStyle = '#1b1226'; g.fill(); g.lineWidth = 3; g.strokeStyle = hot.color; g.stroke();
+  g.fillStyle = '#f5efdc'; g.font = 'bold 11px sans-serif'; g.fillText('HOT THIS WEEK', 1065, 128);
+  neon(g, hot.name.toUpperCase(), 1065, 156, 26, hot.color);
+  g.fillStyle = '#b9a9cf'; g.font = 'bold 10px sans-serif';
+  g.fillText(`out: ${GENRES[t.cold].name} · next: ${GENRES[nx.hot].name}`, 1065, 188);
+  const r = S.reviews[0];
+  g.save(); g.translate(436, 150); g.rotate(-0.05);
+  g.fillStyle = '#f2ecd8'; g.fillRect(-62, -34, 124, 84); g.lineWidth = 2; g.strokeStyle = '#1b1226'; g.strokeRect(-62, -34, 124, 84);
+  g.fillStyle = '#ff4f7b'; g.beginPath(); g.arc(0, -34, 5, 0, 7); g.fill();
+  g.fillStyle = '#1b1226'; g.font = 'bold 12px Georgia, serif'; g.textAlign = 'center'; g.fillText('COIN COURIER', 0, -20);
+  g.fillRect(-52, -13, 104, 1.5);
+  if (r) {
+    g.fillStyle = r.stars <= 2 ? '#c0283c' : '#b07a00'; g.font = 'bold 15px sans-serif'; g.fillText('★'.repeat(r.stars) + '☆'.repeat(5 - r.stars), 0, 2);
+    g.fillStyle = '#1b1226'; g.font = 'bold 9px Georgia, serif';
+    const words = r.headline.split(' '); let line = '', yy = 20;
+    for (const w of words) { if (g.measureText(line + w).width > 104) { g.fillText(line.trim(), 0, yy); line = ''; yy += 11; } line += w + ' '; }
+    g.fillText(line.trim(), 0, yy);
+  } else { g.font = 'italic 10px Georgia, serif'; g.fillText('Saturday: our critic', 0, 4); g.fillText('visits the hall.', 0, 18); }
+  g.restore();
+}
+
 export function drawScene(g, S, time) {
   g.clearRect(0, 0, 1280, 800);
   drawStreet(g, S, time);
   drawShell(g, S, time);
+  drawWallSigns(g, S, time);
   drawBackroom(g, S, time);
   drawSlots(g, S, time);
   drawStaffOnFloor(g, S, time);
   // people sorted by depth; players stand at their machine, back to us
   const people = [...S.people].sort((a, b) => a.y - b.y);
-  for (const p of people) {
+  // only the five freshest thoughts get a bubble, so the floor stays readable
+  const weight = (t) => (/RIGGED/.test(t) ? 9 : /Great|Got one|Fries/.test(t) ? 5 : /Pricey|Sold out|Broken|died/.test(t) ? 4 : 1);
+  const talkers = new Set(S.people.filter((p) => p.thought && p.thoughtT > 0).sort((a, b) => weight(b.thought) - weight(a.thought) || b.thoughtT - a.thoughtT).slice(0, 5).map((p) => p.id));
+  for (const raw of people) {
+    const p = talkers.has(raw.id) ? raw : { ...raw, thought: null };
+    if (['in', 'go', 'out', 'booth-go', 'snack-go'].includes(p.state)) p.x += p.jx || 0;
     if (p.state === 'play') drawPerson(g, { ...p, y: HALL.floorY + 16 }, time, { back: true });
     else if (p.state === 'snack' || p.state === 'booth') drawPerson(g, { ...p, y: HALL.floorY + 14 }, time, { back: true });
     else if (p.state === 'queue') drawPerson(g, { ...p, y: HALL.floorY + 24 }, time);
@@ -192,8 +235,8 @@ export function drawScene(g, S, time) {
   }
   if (S.critic) {
     const c = S.critic;
-    drawPerson(g, { ...c, shirt: '#c9a46a', skin: '#f3d3b0', hair: '#5a3a1e', dir: c.state === 'out' ? 1 : -1, y: c.state === 'judge' ? HALL.floorY + 20 : c.y, state: c.state === 'judge' ? 'idle' : 'go' }, time, { hat: '#3a2e22', badge: true, pad: true, coat: '#c9a46a', pants: '#3a2e22' });
-    if (c.state !== 'judge' || !c.thought) bubble(g, c.x, (c.state === 'judge' ? HALL.floorY + 20 : c.y) - 74, c.state === 'judge' ? 'Taking notes…' : 'CRITIC');
+    drawPerson(g, { ...c, shirt: '#c9a46a', skin: '#f3d3b0', hair: '#5a3a1e', dir: c.state === 'out' ? 1 : -1, y: c.state === 'judge' ? HALL.floorY + 20 : c.y, state: c.state === 'judge' ? 'idle' : 'go' }, time, { hat: '#3a2e22', badge: true, pad: true, coat: '#c9a46a', pants: '#3a2e22', scale: 1.22 });
+    if (!c.thought) bubble(g, c.x, (c.state === 'judge' ? HALL.floorY + 20 : c.y) - 74, c.state === 'judge' ? 'Taking notes…' : 'CRITIC');
   }
   // money in flight and floating labels
   for (const f of S.fx) {
