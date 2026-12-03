@@ -61,5 +61,5 @@ function review(S, c) {
   c.thought = '★'.repeat(stars) + '☆'.repeat(5 - stars) + (rigged ? ' SCAM!' : '');
   c.thoughtT = 6;
   logEvent(S, `Coin Courier: ${stars}★ "${headline}"`, stars <= 2 ? 'bad' : 'good');
-  S.fx.push({ kind: 'text', x: c.x, y: c.y - 120, text: `${stars}★ ${headline}`, color: stars <= 2 ? '#ff5d5d' : '#ffe27a', life: 3.5 });
+  S.fx.push({ kind: 'text', x: c.x + 40, y: 300, text: `${stars}★ ${headline}`, color: stars <= 2 ? '#ff5d5d' : '#ffe27a', life: 3.5 });
 }

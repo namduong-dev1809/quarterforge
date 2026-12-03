@@ -144,6 +144,33 @@ function drawBackroom(g, S, time) {
   for (let k = 0; k < Math.min(4, Math.ceil(S.snacks / 15)); k++) { g.fillStyle = '#c2552f'; g.fillRect(x0 + 20 + k * 30, HALL.floorY - 24, 26, 24); g.strokeStyle = INK; g.strokeRect(x0 + 20 + k * 30, HALL.floorY - 24, 26, 24); }
 }
 
+// The next sensible move, written on the ceiling beam so a new player always has one.
+export function nextTip(S) {
+  const empty = S.slots.findIndex((s) => !s.type);
+  const stale = S.slots.findIndex((s) => s.board && s.board.novelty < 0.38);
+  if (S.cash < 0) return ['bad', `IN THE RED: ${3 - S.redDays} closing times left before the bank takes the keys. Sell a machine or cut staff (C).`];
+  if (S.slots.some((s) => s.rigged)) return ['bad', 'A cabinet is rigged: it eats quarters, players get angry, and the critic visits every Saturday.'];
+  if (S.boards.length && empty >= 0 && S.cash >= BUILDINGS.cabinet.cost) return ['go', `${S.boards.length} game board${S.boards.length > 1 ? 's' : ''} ready: press 1, then click an empty slot to build a cabinet.`];
+  if (!S.project && S.staff.dev.length) return ['go', `The loft is idle: pick a genre (next week HOT: ${GENRES[trendNext(S).hot].name}) and press G.`];
+  if (S.slots.some((s) => s.broken) && !S.staff.tech.length) return ['bad', 'A machine is broken: hire a Technician (C) or pay a $90 call-out tonight.'];
+  if (stale >= 0 && S.boards.length) return ['go', `Cobwebs on cabinet ${stale + 1}: click it and press W to swap in a fresh board.`];
+  if (S.slots.some((s) => s.type === 'snack') && S.snacks < 10 && !S.staff.clerk.length) return ['bad', 'Snacks almost gone: press S to restock, or hire a Floor Clerk.'];
+  if (!S.slots.some((s) => s.type === 'tokens') && empty >= 0) return ['go', 'Tip: a Token Booth (3) makes every visitor bring 35% more to spend.'];
+  return ['go', `Tip: click a cabinet to tune its price. Next week ${GENRES[trendNext(S).hot].name} games are HOT.`];
+}
+
+function drawTip(g, S) {
+  const [tone, text] = nextTip(S);
+  g.save();
+  g.font = 'bold 13px "Trebuchet MS", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  const w = g.measureText(text).width + 70;
+  const x = BACKROOM.right + 24;
+  rr(g, x, HALL.top + 2, w, 18, 6); g.fillStyle = tone === 'bad' ? '#ff4f5e' : '#ffd84a'; g.fill();
+  g.fillStyle = INK; g.fillText('NEXT ▸', x + 8, HALL.top + 11.5);
+  g.font = '600 13px "Trebuchet MS", sans-serif'; g.fillText(text, x + 60, HALL.top + 11.5);
+  g.restore();
+}
+
 function drawSlots(g, S, time) {
   const floor = HALL.floorY + 4;
   S.slots.forEach((s, i) => {
@@ -217,6 +244,7 @@ export function drawScene(g, S, time) {
   drawStreet(g, S, time);
   drawShell(g, S, time);
   drawWallSigns(g, S, time);
+  drawTip(g, S);
   drawBackroom(g, S, time);
   drawSlots(g, S, time);
   drawStaffOnFloor(g, S, time);
