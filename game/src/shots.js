@@ -5,7 +5,7 @@
 import { newGame } from './state.js';
 import { step } from './economy.js';
 import { pilotMorning } from './pilot.js';
-import { toggleRig } from './floor.js';
+import { toggleRig, build } from './floor.js';
 
 function run(S, until, plan = {}) {
   let seen = -1, guard = 0;
@@ -36,6 +36,8 @@ export function stageShot(name, seed) {
     const plan = {
       keep: 6, noSwap: 0,
       morning: (s) => {
+        const free = s.slots.findIndex((x, i) => !x.type && i !== 6);
+        if (s.day >= 3 && free >= 0 && s.slots.some((x) => x.type === 'snack') && !s.slots.some((x) => x.type === 'claw') && s.cash > 600) build(s, free, 'claw');
         if (s.day === 12) {
           const best = s.slots.map((x, i) => [x, i]).filter(([x]) => x.type === 'cabinet').sort((a, b) => b[0].plays - a[0].plays)[0];
           if (best && !best[0].rigged) toggleRig(s, best[1]);
