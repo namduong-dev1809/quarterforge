@@ -4,6 +4,7 @@
 import { createRandom } from './random.js';
 import { SLOT_COUNT, START_CASH, GENRE_KEYS, LAST_DAY, DAYS_PER_WEEK, FIRST_NAMES, DAY_SECONDS } from './config.js';
 import { makeBoard } from './studio.js';
+import { planEvents } from './events.js';
 
 export function emptyBooks() {
   return {
@@ -11,7 +12,7 @@ export function emptyBooks() {
     cost: { rent: 0, wages: 0, power: 0, repairs: 0, builds: 0, dev: 0, stock: 0 },
     visitors: 0, plays: 0, angry: 0,
     // money the hall could have made: the ledger's "avoidable" line is built from these
-    lost: { pricey: 0, stockout: 0, broken: 0, bored: 0, rig: 0, busy: 0 },
+    lost: { pricey: 0, stockout: 0, broken: 0, bored: 0, rig: 0, busy: 0, rival: 0 },
   };
 }
 
@@ -31,7 +32,9 @@ export function newGame(seed) {
     while (cold === hot) cold = rng.pick(GENRE_KEYS);
     trends.push({ hot, cold });
   }
+  const eventPlan = planEvents(rng, weeks);
   const S = {
+    eventPlan, event: null, rival: null,
     seed, rng, takeName,
     mode: 'title', paused: false, speed: 1,
     day: 0, t: 0, daySeconds: DAY_SECONDS,

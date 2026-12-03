@@ -19,7 +19,7 @@ export function titleScreen() {
       <div class="tag">ARCADE HALL TYCOON</div>
       <h1>QUARTER<br>FORGE</h1>
       <p>Make games in the back room. Ship them as cabinets. Wire neighbor synergies and fill the floor before rent eats you alive.</p>
-      <div class="pills"><span>5 Genres</span><span>3 Tiers</span><span>5 Floor Units</span><span>4 Guest Cohorts</span><span>3 Crew</span><span>84 Days</span></div>
+      <div class="pills"><span>8 Machines</span><span>18 Upgrades</span><span>5 Genres</span><span>4 Crowds</span><span>9 Town Events</span><span>1 Rival Hall</span><span>84 Days</span></div>
       <div class="loop"><span>Code a game</span><span>→ Build & pair</span><span>→ Price it</span><span>→ Chase the trend</span><span>→ Don't rig it…</span></div>
       <button class="start" data-act="start">▶ Open the Hall</button>
       <div class="keys">Mouse: cards, slots, buttons · 1-5 build · [ ] price · X rig · U/O upgrade · G start game · Space pause · F speed · L ledger · C crew</div>
@@ -108,7 +108,7 @@ export function ledgerScreen(S, report, final) {
       <div><small>Net worth · goal</small><b>${money(r.worth)}</b> <span style="font-size:12px">/ ${money(GOAL_WORTH)}</span></div></div>
     <div class="ledger-cols">
       <div><table class="ltable"><tr><td colspan="2"><b>INCOME</b></td></tr>
-        <tr><td>Cabinet plays</td><td>${money(inc.plays)}</td></tr><tr><td>Claw crane</td><td>${money(inc.claw)}</td></tr><tr><td>Snack bar</td><td>${money(inc.snacks)}</td></tr>
+        <tr><td>Cabinet plays</td><td>${money(inc.plays)}</td></tr><tr><td>Claw, pinball, hockey, photo</td><td>${money(inc.claw)}</td></tr><tr><td>Snack bar</td><td>${money(inc.snacks)}</td></tr>
         <tr class="total"><td>Total</td><td>${money(r.incomeTotal)}</td></tr></table>
       ${machineTable(r)}</div>
       <table class="ltable"><tr><td colspan="2"><b>COSTS</b></td></tr>

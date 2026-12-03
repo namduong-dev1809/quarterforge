@@ -14,7 +14,7 @@ function run(S, until, plan = {}) {
   while (!until(S) && guard++ < 400000) {
     if (S.mode === 'month') S.mode = 'play';
     if (S.mode === 'end') break;
-    if (S.day !== seen) { seen = S.day; pilotMorning(S, 'good', plan); plan.morning?.(S); }
+    if (S.day !== seen) { seen = S.day; if (S.day !== plan.quiet) pilotMorning(S, 'good', plan); plan.morning?.(S); }
     step(S, 0.05);
   }
   return S;
@@ -39,6 +39,24 @@ export function stageShot(name, seed) {
     return S;
   }
   if (name === 'floor') {
+    // Saturday of week 7 (day 47), month 2: the rival is open, a full floor in the black, one cabinet
+    // rigged since Thursday so suspicion is high, and the critic walks in with his magnifying glass.
+    const plan = {
+      keep: 6, extra: 'pinball', quiet: 47,
+      morning: (s) => {
+        const free = () => s.slots.findIndex((x, i) => !x.type && i !== 6);
+        if (s.day === 45) {
+          const cab = s.slots.findIndex((x) => x.type === 'cabinet');
+          if (cab >= 0 && !s.slots[cab].rigged) toggleRig(s, cab);
+        }
+      },
+    };
+    run(S, (s) => s.day === 47 && s.t >= 0.62 && s.critic && s.critic.state === 'in', plan);
+    S.selected = null;
+    S.buildType = 'photo';
+    return S;
+  }
+  if (name === 'floor-old') {
     // Daytime Saturday (day 26, t ~ 0.43): all 5 building types on 6/7 slots (2 cabs, tokens, jukebox, snack, claw) + empty SLOT 7,
     // in the black today, 1 cabinet rigged with suspicion ~30-45% while Vera walks in.
     const plan = {

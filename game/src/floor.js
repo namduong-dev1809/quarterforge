@@ -1,7 +1,8 @@
 // What the player does to the floor: build into a slot, set a cabinet's price, rig it, upgrade it,
 // swap a fresh board in, sell it, restock the snack bar.
 
-import { BUILDINGS, PLAY_PRICES, UPGRADE_COST, COOP_COST, SWAP_COST, RESTOCK_UNITS, SNACK_COST } from './config.js';
+import { BUILDINGS, PLAY_PRICES, UPGRADE_COST, COOP_COST, SWAP_COST, RESTOCK_UNITS, SNACK_COST, MAX_LEVEL, levelCost } from './config.js';
+import { slotX } from './layout.js';
 import { logEvent } from './state.js';
 import { trendNow } from './demand.js';
 
@@ -21,7 +22,7 @@ export function build(S, i, type) {
   const cost = buildCost(type);
   S.cash -= cost;
   S.today.cost.builds += cost;
-  const slot = { type, built: S.day, wear: 0, broken: false, upgraded: false, coop: false, rigged: false, price: 0.5, plays: 0, earned: 0, queue: [] };
+  const slot = { type, level: 1, built: S.day, wear: 0, broken: false, upgraded: false, coop: false, rigged: false, price: 0.5, plays: 0, earned: 0, queue: [] };
   if (type === 'cabinet') {
     slot.board = bestBoard(S);
     S.boards.splice(S.boards.indexOf(slot.board), 1);
@@ -60,6 +61,21 @@ export function upgrade(S, i) {
   S.cash -= UPGRADE_COST; S.today.cost.builds += UPGRADE_COST;
   slot.upgraded = true;
   logEvent(S, `Cabinet ${i + 1} got a deluxe seat and speakers.`);
+  return null;
+}
+
+// Lv1 -> Lv2 -> Lv3 for any machine: more pull, one more credit per session, a gold marquee.
+export function levelUp(S, i) {
+  const slot = S.slots[i];
+  if (!slot?.type) return 'Nothing here.';
+  const lvl = slot.level || 1;
+  if (lvl >= MAX_LEVEL) return 'Already Lv3.';
+  const cost = levelCost(slot.type, lvl);
+  if (S.cash < cost) return `Need $${cost}.`;
+  S.cash -= cost; S.today.cost.builds += cost;
+  slot.level = lvl + 1;
+  S.fx.push({ kind: 'text', x: slotX(i), y: 300, text: `Lv${slot.level}!`, color: '#ffd84a', life: 1.4 });
+  logEvent(S, `${BUILDINGS[slot.type].name} in slot ${i + 1} upgraded to Lv${slot.level}.`, 'good');
   return null;
 }
 
@@ -109,6 +125,6 @@ export function restock(S) {
 
 export function assetValue(S) {
   let v = 0;
-  for (const s of S.slots) if (s.type) v += BUILDINGS[s.type].cost * 0.5 + (s.upgraded ? 100 : 0) + (s.coop ? 80 : 0);
+  for (const s of S.slots) if (s.type) v += BUILDINGS[s.type].cost * 0.5 * (s.level || 1) + (s.upgraded ? 100 : 0) + (s.coop ? 80 : 0);
   return v + S.boards.length * 80;
 }

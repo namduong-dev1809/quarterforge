@@ -11,6 +11,7 @@ import { assetValue } from './floor.js';
 import { trendNow, trendNext, expectedVisitors } from './demand.js';
 import { hasJukebox } from './synergy.js';
 import { GENRES } from './config.js';
+import { startWeek, rivalSteal, RIVAL_OPENS } from './events.js';
 
 export const monthOf = (day) => Math.floor(day / DAYS_PER_MONTH);
 export const rentToday = (S) => RENT_BY_MONTH[Math.min(RENT_BY_MONTH.length - 1, monthOf(S.day))];
@@ -48,6 +49,7 @@ export function endDay(S) {
   for (const s of S.slots) if (s.board) s.board.novelty = Math.max(0, s.board.novelty - NOVELTY_DECAY * jukeMult * (s.board.genre === trendNow(S).hot ? 0.6 : 1));
   for (const b of S.boards) b.novelty = Math.max(0.4, b.novelty - NOVELTY_DECAY * 0.3);
 
+  if (S.rival) S.today.lost.rival += S.today.visitors * rivalSteal(S, trendNow(S).hot) / (1 - rivalSteal(S, trendNow(S).hot)) * 3.2;
   const income = sum(S.today.income), costs = sum(S.today.cost);
   const record = { day: S.day, income, costs, net: income - costs, visitors: S.today.visitors, cash: S.cash, rep: S.rep };
   S.history.push(record);
@@ -66,6 +68,7 @@ export function endDay(S) {
 
   const closedMonth = (S.day + 1) % DAYS_PER_MONTH === 0;
   S.day++;
+  if (S.day % 7 === 0 || S.day === RIVAL_OPENS) startWeek(S);
   if (S.redDays >= BANKRUPT_DAYS) return finish(S, 'bankrupt');
   if (closedMonth) {
     S.report = closeMonth(S);
@@ -117,6 +120,7 @@ export function diagnose(m) {
     { key: 'pricey', amount: m.lost.pricey, text: 'Players walked away from over-priced cabinets' },
     { key: 'stockout', amount: m.lost.stockout, text: 'The snack bar ran out of fries' },
     { key: 'bored', amount: m.lost.bored, text: 'Visitors found nothing fresh to play' },
+    { key: 'rival', amount: m.lost.rival || 0, text: 'Pixel Palace out-classed your hot-genre cabinets and took that crowd' },
   ].map((x) => ({ ...x, amount: Math.round(x.amount) }));
   items.sort((a, b) => b.amount - a.amount);
   return items;

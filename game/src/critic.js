@@ -9,7 +9,7 @@ import { logEvent } from './state.js';
 export function criticDue(S) { return S.day % DAYS_PER_WEEK === CRITIC_WEEKDAY; }
 
 export function stepCritic(S, dt) {
-  if (criticDue(S) && !S.critic && !S.criticDone && S.t > 0.38) {
+  if (criticDue(S) && !S.critic && !S.criticDone && S.t > 0.56) {
     const machines = S.slots.map((s, i) => [s, i]).filter(([s]) => s.type === 'cabinet' && s.board);
     if (!machines.length) { S.criticDone = true; return; }
     const rigged = machines.find(([s]) => s.rigged);

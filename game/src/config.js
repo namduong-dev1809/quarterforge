@@ -8,7 +8,7 @@ export const DAYS_PER_MONTH = DAYS_PER_WEEK * WEEKS_PER_MONTH;
 export const LAST_DAY = DAYS_PER_MONTH * MONTHS;
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const CRITIC_WEEKDAY = 5;          // Saturday
-export const GOAL_WORTH = 10000;
+export const GOAL_WORTH = 12000;
 export const START_CASH = 2000;
 export const BANKRUPT_DAYS = 3;           // day-ends in the red before the bank takes the keys
 
@@ -41,7 +41,22 @@ export const BUILDINGS = {
   tokens:  { name: 'Token Booth', cost: 180, key: '3', blurb: 'Visitors bring +35% cash; +15% adj pull.', upkeep: 1 },
   snack:   { name: 'Snack Bar',   cost: 300, key: '4', blurb: 'Sells soda + fries from stock. $4 each, costs $1.', upkeep: 2 },
   jukebox: { name: 'Jukebox',     cost: 220, key: '5', blurb: 'Synth beats: +mood, +2s queue patience, -25% novelty decay.', upkeep: 2 },
+  pinball: { name: 'Pinball',     cost: 280, key: '6', blurb: 'Pros chase high scores. 75¢ a ball, long sessions.', upkeep: POWER_PER_MACHINE },
+  hockey:  { name: 'Air Hockey',  cost: 320, key: '7', blurb: 'Kids and dates love a rematch. $1 a puck, quick games.', upkeep: POWER_PER_MACHINE },
+  photo:   { name: 'Photo Booth', cost: 240, key: '8', blurb: 'Dates love it. $3 a strip, one strip each.', upkeep: 2 },
 };
+
+// Fixed-price play machines that need no game board: what a play costs, how much they pull,
+// how many credits a session burns, which crowds love them, and the most a visitor will pay.
+export const ATTRACTIONS = {
+  claw:    { price: 1,    value: 0.85, credits: [2, 4], wtp: 1.4, likes: { kid: 1.25, date: 1.15 } },
+  pinball: { price: 0.75, value: 0.8,  credits: [3, 6], wtp: 1.2, likes: { pro: 1.35, regular: 1.15 } },
+  hockey:  { price: 1,    value: 0.8,  credits: [2, 4], wtp: 1.5, likes: { kid: 1.25, date: 1.3 } },
+  photo:   { price: 3,    value: 0.62, credits: [1, 1], wtp: 4.2, likes: { date: 1.7, kid: 1.1 } },
+};
+// Every machine levels up twice (Lv1 -> Lv3): each level adds pull and a credit per session.
+export const MAX_LEVEL = 3;
+export const levelCost = (type, level) => Math.round(BUILDINGS[type].cost * (level === 1 ? 0.55 : 0.9));
 export const BUILD_KEYS = Object.keys(BUILDINGS);
 export const PLAY_PRICES = [0.25, 0.5, 0.75, 1, 1.5];
 export const UPGRADE_COST = 220;          // deluxe seat + speakers: cabinet appeal x1.25

@@ -2,9 +2,9 @@
 // machine by how much it pulls them, queue, play, pay, maybe grab fries, and leave. Every coin
 // they drop flies up to the cash counter.
 
-import { GENRE_KEYS, RIG_TAKE, RIG_MOOD, SNACK_PRICE, FIRST_NAMES, COHORTS, COHORT_KEYS } from './config.js';
+import { GENRE_KEYS, RIG_TAKE, RIG_MOOD, SNACK_PRICE, FIRST_NAMES, COHORTS, COHORT_KEYS, ATTRACTIONS } from './config.js';
 import { DOOR_X, HALL, slotX, CASH_TARGET } from './layout.js';
-import { pull, willingToPay, trendNow, expectedVisitors, arrivalProfile } from './demand.js';
+import { pull, willingToPay, trendNow, expectedVisitors, arrivalProfile, playPrice } from './demand.js';
 import { spendSynergyMult, snackSynergyBonus, hasJukebox } from './synergy.js';
 
 const WALK = 120; // px per sim second
@@ -14,7 +14,9 @@ const HAIR = ['#2b1d14', '#5a3a1e', '#c98b3a', '#1c1c28', '#8a2c2c', '#e8d18a'];
 
 export function spawnVisitor(S, opts = {}) {
   const t = trendNow(S);
-  const cohort = opts.cohort || S.rng.pick(COHORT_KEYS);
+  const mix = S.event?.mix;
+  const pref = mix && Object.keys(mix).find((k) => S.rng.chance(mix[k]));
+  const cohort = opts.cohort || pref || S.rng.pick(COHORT_KEYS);
   const def = COHORTS[cohort];
   let fav;
   if (cohort === 'kid') fav = S.rng.chance(0.55) ? 'puzzle' : S.rng.chance(0.4) ? t.hot : S.rng.pick(GENRE_KEYS);
@@ -28,7 +30,7 @@ export function spawnVisitor(S, opts = {}) {
     id: S.nextId++, kind: 'visitor', name, cohort,
     x: DOOR_X + 30, y: S.rng.range(518, 586), tx: DOOR_X - 40,
     state: 'in', timer: 0, slot: -1, visits: 0, seen: [],
-    budget: S.rng.range(def.budget[0], def.budget[1]) * (S.rep > 3.5 ? 1.15 : 1), spent: 0,
+    budget: S.rng.range(def.budget[0], def.budget[1]) * (S.rep > 3.5 ? 1.15 : 1) * (S.event?.budget || 1), spent: 0,
     fav, mood: 0, thought: null, thoughtT: 0, plush: false,
     shirt: S.rng.pick(SHIRTS), skin: S.rng.pick(SKIN), hair: S.rng.pick(HAIR), kid: cohort === 'kid',
     phase: S.rng.range(0, 6), jx: S.rng.range(-18, 18),
@@ -71,7 +73,7 @@ export function choose(S, p) {
 
 function snackOrLeave(S, p) {
   const bar = S.slots.findIndex((s) => s.type === 'snack');
-  const chance = Math.min(0.95, 0.62 + snackSynergyBonus(S) + (p.cohort === 'date' ? 0.15 : 0));
+  const chance = Math.min(0.95, (0.62 + snackSynergyBonus(S) + (p.cohort === 'date' ? 0.15 : 0)) * (S.event?.snack || 1));
   if (bar >= 0 && p.budget >= SNACK_PRICE && S.rng.chance(chance) && !p.snacked) {
     p.slot = bar; p.tx = slotX(bar) + 10; p.state = 'snack-go'; p.returnAfterSnack = false; return;
   }
@@ -93,7 +95,7 @@ function arrive(S, p) {
 }
 
 function startPlay(S, p, s) {
-  const price = s.type === 'claw' ? 1 : s.price;
+  const price = playPrice(s);
   if (price > willingToPay(S, s, p.fav, p.cohort) * S.rng.range(0.85, 1.25) || price > p.budget) {
     say(p, price > p.budget ? 'Out of cash' : 'Pricey!');
     if (price <= p.budget) S.today.lost.pricey += price;
@@ -106,10 +108,12 @@ function startPlay(S, p, s) {
 }
 
 function finishPlay(S, p, s) {
-  const isClaw = s.type === 'claw';
-  const price = isClaw ? 1 : s.price;
-  const q = isClaw ? 0.5 : s.board.q;
-  const credits = isClaw ? 2 + S.rng.int(3) : 6 + Math.floor(q * 6 * S.rng()) + (s.upgraded ? 2 : 0);
+  const att = ATTRACTIONS[s.type];
+  const isClaw = !!att; // claw, pinball, air hockey, photo booth: fixed price, no board
+  const price = playPrice(s);
+  const q = att ? 0.5 : s.board.q;
+  const lvl = (s.level || 1) - 1;
+  const credits = att ? att.credits[0] + S.rng.int(att.credits[1] - att.credits[0] + 1) + lvl : 6 + Math.floor(q * 6 * S.rng()) + (s.upgraded ? 2 : 0) + lvl;
   const synSpend = spendSynergyMult(S, p.slot);
   let take = price * credits * (s.rigged ? RIG_TAKE : 1) * synSpend;
   take = Math.min(take, Math.floor(p.budget / 0.25) * 0.25);
@@ -119,11 +123,14 @@ function finishPlay(S, p, s) {
     S.today.plays += credits; s.plays += credits; s.earned += take;
     coin(S, slotX(p.slot), HALL.floorY - 150, take);
   }
-  if (isClaw) {
+  if (s.type === 'claw') {
     const won = S.rng.chance(0.32);
     p.mood += won ? 0.65 : -0.04;
     if (won) p.plush = true;
     say(p, won ? 'Got plush!' : 'So close');
+  } else if (att) {
+    p.mood += 0.25 * (att.likes[p.cohort] || 1);
+    if (S.rng.chance(0.35)) say(p, s.type === 'pinball' ? 'HIGH SCORE!' : s.type === 'hockey' ? 'Goal!' : 'Cute strip!');
   } else {
     p.mood += (q - 0.42) * 0.9;
   }
@@ -138,7 +145,7 @@ function finishPlay(S, p, s) {
     if (q > 0.7) say(p, 'Great game!');
     else if (q < 0.4) say(p, 'Meh');
   }
-  s.wear += 0.0016 * credits * (s.rigged ? 1.5 : 1) * (1.25 - q * 0.35);
+  s.wear += 0.0016 * credits * (S.event?.wear || 1) * (s.rigged ? 1.5 : 1) * (1.25 - q * 0.35);
   if (s.wear >= 1 && !isClaw) { s.broken = true; s.wear = 1; say(p, 'It died!'); }
   releaseSlot(S, s, p);
   p.visits++; p.lastSlot = p.slot;

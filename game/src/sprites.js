@@ -114,7 +114,19 @@ export function drawCabinet(g, cx, floor, slot, time) {
     g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(x + w + 7, y + 45, 3, 0, 7); g.fill();
   }
   if (b.novelty < 0.38) { cobweb(g, x - 2, y + 26, 26); g.fillStyle = 'rgba(120,120,130,0.28)'; g.fillRect(x, y + 26, w, h - 26); }
-  if (slot.rigged) tag(g, cx, y - 14, 'RIGGED', '#ff3b3b', '#fff');
+  if (slot.rigged) {
+    // tampered coin door hanging open, loose wires and a magnet on the coin chute
+    g.save();
+    g.fillStyle = '#1b1226'; g.fillRect(x + 22, y + 128, 26, 30);
+    g.fillStyle = '#5a5066'; g.beginPath(); g.moveTo(x + 22, y + 128); g.lineTo(x + 8, y + 134); g.lineTo(x + 8, y + 164); g.lineTo(x + 22, y + 158); g.closePath(); g.fill();
+    g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+    const wires = ['#ff4f5e', '#ffd84a', '#3fd6e6'];
+    wires.forEach((c, k) => { g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 28 + k * 6, y + 140); g.quadraticCurveTo(x + 20 + k * 10, y + 168 + k * 3, x + 30 + k * 9, floor - 2); g.stroke(); });
+    g.fillStyle = '#ff3b3b'; g.fillRect(x + 30, y + 132, 12, 8); g.fillStyle = '#c9d2e3'; g.fillRect(x + 30, y + 132, 3, 8); g.fillRect(x + 39, y + 132, 3, 8);
+    g.restore();
+    sparksOnly(g, x + 34, y + 140, time);
+    tag(g, cx, y - 14, 'RIGGED', '#ff3b3b', '#fff');
+  }
   if (slot.broken) sparks(g, cx, y + 60, time);
 }
 
@@ -259,6 +271,89 @@ export function drawJukebox(g, cx, floor, slot, time) {
   g.restore();
 }
 
+// Pinball: a sloped table on legs with a lit backglass; the ball skitters between bumpers.
+export function drawPinball(g, cx, floor, slot, time) {
+  const x = cx - 44, top = floor - 168;
+  // backglass
+  box(g, cx + 6, top, 40, 70, '#2a2236', 4);
+  g.save(); rr(g, cx + 10, top + 4, 32, 50, 3); g.clip();
+  const bg = g.createLinearGradient(0, top, 0, top + 54); bg.addColorStop(0, '#ff4f7b'); bg.addColorStop(1, '#ffd84a');
+  g.fillStyle = bg; g.fillRect(cx + 10, top + 4, 32, 50);
+  g.fillStyle = INK; g.font = 'bold 10px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('PIN', cx + 26, top + 18); g.fillText('BALL', cx + 26, top + 32);
+  g.restore();
+  g.fillStyle = '#7df0c8'; g.font = 'bold 8px monospace'; g.textAlign = 'center'; g.fillText(String(10000 + Math.floor(time * 731) % 89999), cx + 26, top + 62);
+  // sloped playfield (side view): low at the player end (left), high at the backglass
+  g.fillStyle = '#1f6f9a'; g.beginPath(); g.moveTo(x, floor - 78); g.lineTo(cx + 8, floor - 100); g.lineTo(cx + 8, floor - 84); g.lineTo(x, floor - 62); g.closePath(); g.fill();
+  g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
+  box(g, x, floor - 70, cx + 8 - x, 22, '#e85d3d', 4);
+  // glass top with bumpers seen at an angle
+  for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + 22 + k * 16, floor - 84 - k * 4, 4.5, 0, 7); g.fillStyle = ['#ffd84a', '#3fd6e6', '#ff4f7b'][(k + Math.floor(time * 3)) % 3]; g.fill(); g.lineWidth = 1.5; g.stroke(); }
+  const bx = x + 14 + ((time * 70) % 60), by = floor - 78 - ((time * 70) % 60) * 0.35;
+  g.beginPath(); g.arc(bx, by, 3, 0, 7); g.fillStyle = '#f5f1e6'; g.fill();
+  // legs + flipper buttons
+  g.fillStyle = INK; g.fillRect(x + 4, floor - 48, 5, 48); g.fillRect(cx + 0, floor - 48, 5, 48); g.fillRect(cx + 24, top + 70, 5, floor - top - 70);
+  g.fillStyle = '#ffd84a'; g.fillRect(x - 3, floor - 64, 4, 6);
+  g.fillStyle = '#ffe9a8'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.fillText('75¢', x + 36, floor - 58);
+}
+
+// Air hockey: a long low table with rails, two mallets and a sliding puck, a score tower at one end.
+export function drawAirHockey(g, cx, floor, slot, time) {
+  const w = 104, x = cx - w / 2, y = floor - 62;
+  // score tower
+  box(g, x + w - 18, floor - 150, 16, 92, '#2a2236', 3);
+  box(g, x + w - 40, floor - 166, 44, 26, '#1b1226', 4);
+  g.fillStyle = '#ff4f7b'; g.font = 'bold 12px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(`${Math.floor(time / 3) % 7}:${Math.floor(time / 4) % 7}`, x + w - 18, floor - 153);
+  // table top (thick slab, seen from the side) and the playing surface
+  g.fillStyle = '#bff3e6'; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + w + 4, y); g.lineTo(x + w - 4, y - 16); g.lineTo(x + 4, y - 16); g.closePath(); g.fill();
+  g.lineWidth = 2.5; g.strokeStyle = INK; g.stroke();
+  g.strokeStyle = '#ff4f7b'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, y - 15); g.lineTo(cx, y - 1); g.stroke();
+  box(g, x - 4, y, w + 8, 18, '#2f8f7c', 4);
+  // legs
+  g.fillStyle = INK; g.fillRect(x + 6, y + 18, 6, floor - y - 18); g.fillRect(x + w - 12, y + 18, 6, floor - y - 18);
+  // mallets + puck
+  const px = cx + Math.sin(time * 4) * (w / 2 - 14);
+  g.fillStyle = '#ffd84a'; g.beginPath(); g.ellipse(px, y - 8, 5, 2.5, 0, 0, 7); g.fill(); g.lineWidth = 1.5; g.strokeStyle = INK; g.stroke();
+  for (const [mx, col] of [[x + 12, '#ff4f7b'], [x + w - 12, '#3fd6e6']]) {
+    g.fillStyle = col; g.beginPath(); g.ellipse(mx, y - 10, 7, 3.5, 0, 0, 7); g.fill(); g.stroke(); g.fillRect(mx - 2, y - 18, 4, 8);
+  }
+  g.fillStyle = '#ffe9a8'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.fillText('AIR HOCKEY · $1', cx - 6, y + 10);
+}
+
+// Photo booth: a tall box with a half-drawn curtain, a flash bulb and a strip of photos in the tray.
+export function drawPhotoBooth(g, cx, floor, slot, time) {
+  const w = 72, h = 172, x = cx - w / 2, y = floor - h;
+  box(g, x, y + 20, w, h - 20, '#3a7bd5', 6);
+  box(g, x - 4, y, w + 8, 24, '#f5f1e6', 6);
+  g.fillStyle = INK; g.font = 'bold 11px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PHOTO', cx, y + 12);
+  // doorway + curtain
+  box(g, x + 8, y + 34, 38, h - 44, '#1b1226', 3);
+  g.fillStyle = '#ff4f7b';
+  for (let k = 0; k < 4; k++) g.fillRect(x + 10 + k * 8, y + 36, 6, h - 58 - (k % 2) * 6);
+  g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(x + 10, y + 36, 32, h - 58);
+  // flash
+  const flash = (Math.floor(time * 1.3) % 4) === 0;
+  g.beginPath(); g.arc(x + 59, y + 46, 7, 0, 7); g.fillStyle = flash ? '#ffffff' : '#ffe27a'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+  if (flash) { g.save(); g.globalAlpha = 0.35; g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 59, y + 46, 22, 0, 7); g.fill(); g.restore(); }
+  // photo strip in the tray
+  box(g, x + 52, y + 70, 14, 46, '#f5f1e6', 2);
+  for (let k = 0; k < 3; k++) { g.fillStyle = ['#a77bff', '#3fd6e6', '#ffb347'][k]; g.fillRect(x + 54, y + 73 + k * 14, 10, 11); }
+  g.fillStyle = '#ffe9a8'; g.font = 'bold 9px sans-serif'; g.fillText('$3', x + 59, y + 132);
+}
+
+// Level badge: Lv2 silver, Lv3 gold, pinned above any machine.
+export function drawLevel(g, cx, top, level) {
+  if (!level || level < 2) return;
+  const gold = level >= 3;
+  g.save();
+  g.font = 'bold 10px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  rr(g, cx + 18, top - 8, 30, 15, 6); g.fillStyle = gold ? '#ffd84a' : '#d8d2e8'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+  g.fillStyle = INK; g.fillText(`Lv${level}`, cx + 33, top);
+  if (gold) { g.fillStyle = '#ffd84a'; g.font = 'bold 12px sans-serif'; g.fillText('★', cx + 54, top); }
+  g.restore();
+}
+
 export function drawEmptySlot(g, cx, floor, i, highlight, cost) {
   g.save();
   g.setLineDash([7, 6]); g.lineWidth = 2.5;
@@ -300,6 +395,7 @@ export function drawPerson(g, p, time, opts = {}) {
   if (opts.badge) { g.fillStyle = '#f5f1e6'; g.fillRect(2, -34, 9, 6); g.fillStyle = INK; g.font = 'bold 4px sans-serif'; g.fillText('PRESS', 2.5, -30); }
   if (opts.tool) { g.fillStyle = '#c9d2e3'; g.fillRect(9, -30, 10, 3); g.fillRect(17, -33, 3, 9); }
   if (opts.pad) { g.fillStyle = '#f5f1e6'; g.fillRect(-15, -34, 9, 12); g.strokeRect(-15, -34, 9, 12); }
+  if (opts.lens) { g.lineWidth = 2.5; g.strokeStyle = INK; g.beginPath(); g.moveTo(-10, -30); g.lineTo(-20, -40); g.stroke(); g.beginPath(); g.arc(-24, -44, 7, 0, 7); g.fillStyle = 'rgba(180,240,255,0.6)'; g.fill(); g.stroke(); }
   if (p.plush) {
     // tiny plush prize held in hand
     g.fillStyle = '#ffb3c7';
@@ -330,6 +426,12 @@ export function tag(g, x, y, text, bg, fg) {
   const w = g.measureText(text).width + 12;
   rr(g, x - w / 2, y - 9, w, 18, 5); g.fillStyle = bg; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + 0.5);
+  g.restore();
+}
+
+function sparksOnly(g, x, y, time) {
+  g.save(); g.strokeStyle = '#ffe27a'; g.lineWidth = 1.8;
+  for (let k = 0; k < 4; k++) { const a = time * 11 + k * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 11, y + Math.sin(a) * 8); g.stroke(); }
   g.restore();
 }
 

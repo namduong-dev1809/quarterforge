@@ -4,8 +4,9 @@
 import { GENRES, BUILDINGS, DEV_TIERS } from './config.js';
 import { trendNow, trendNext } from './demand.js';
 import { HALL, BACKROOM, DOOR_X, slotX, WORKSHOP_DOOR_X } from './layout.js';
-import { drawCabinet, drawClaw, drawTokenBooth, drawSnackBar, drawJukebox, drawEmptySlot, drawPerson, drawCoin, rr, tag, hexA, bubble } from './sprites.js';
+import { drawCabinet, drawClaw, drawTokenBooth, drawSnackBar, drawJukebox, drawPinball, drawAirHockey, drawPhotoBooth, drawLevel, drawEmptySlot, drawPerson, drawCoin, rr, tag, hexA, bubble } from './sprites.js';
 import { synergyPairs } from './synergy.js';
+import { eventNext, rivalSteal } from './events.js';
 
 const INK = '#1b1226';
 
@@ -22,8 +23,11 @@ function drawStreet(g, S, time) {
   gr.addColorStop(0, a); gr.addColorStop(1, b);
   g.fillStyle = gr; g.fillRect(HALL.right, 52, 1280 - HALL.right, HALL.bottom - 52);
   // neighbouring block silhouette
-  g.fillStyle = 'rgba(40,30,70,0.35)'; g.fillRect(HALL.right + 60, 150, 70, 380);
-  g.fillStyle = 'rgba(255,230,150,0.55)'; for (let k = 0; k < 5; k++) g.fillRect(HALL.right + 74 + (k % 2) * 26, 175 + k * 60, 14, 22);
+  if (S.rival) drawRival(g, S, time);
+  else {
+    g.fillStyle = 'rgba(40,30,70,0.35)'; g.fillRect(HALL.right + 60, 150, 70, 380);
+    g.fillStyle = 'rgba(255,230,150,0.55)'; for (let k = 0; k < 5; k++) g.fillRect(HALL.right + 74 + (k % 2) * 26, 175 + k * 60, 14, 22);
+  }
   // pavement
   g.fillStyle = '#8f8aa0'; g.fillRect(HALL.right, HALL.floorY + 30, 1280 - HALL.right, HALL.bottom - (HALL.floorY + 30));
   g.fillStyle = '#6f6a82'; g.fillRect(HALL.right, HALL.floorY + 26, 1280 - HALL.right, 6);
@@ -214,6 +218,25 @@ function drawTip(g, S) {
   g.restore();
 }
 
+// A numbered warning card over the first rigged cabinet: what it earns, how hot suspicion is,
+// and when the critic comes, so the gamble reads at a glance.
+function drawRigCallout(g, S) {
+  const i = S.slots.findIndex((s) => s.rigged);
+  if (i < 0) return;
+  const susp = Math.round(S.suspicion || 0);
+  const days = (5 - (S.day % 7) + 7) % 7;
+  const when = S.critic ? 'CRITIC ON THE FLOOR NOW' : days === 0 ? 'CRITIC VISITS TODAY' : `CRITIC IN ${days} DAY${days > 1 ? 'S' : ''}`;
+  const risk = susp >= 45 ? '1★ REVIEW LIKELY' : susp >= 25 ? '2★ RISK' : 'LOW RISK';
+  const x = Math.max(HALL.left + 340, slotX(i) - 40), y = HALL.ceil + 168, w = 196, h = 46;
+  g.save();
+  rr(g, x, y, w, h, 7); g.fillStyle = '#2a0f18'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#ff4f5e'; g.stroke();
+  g.beginPath(); g.moveTo(slotX(i) - 6, y + h); g.lineTo(slotX(i), y + h + 10); g.lineTo(slotX(i) + 6, y + h); g.fillStyle = '#ff4f5e'; g.fill();
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = '#ff8a95'; g.font = 'bold 11px "Trebuchet MS", sans-serif'; g.fillText(`RIGGED: 2x QUARTERS · SUSPICION ${susp}%`, x + 8, y + 14);
+  g.fillStyle = '#ffe27a'; g.fillText(`${when} → ${risk}`, x + 8, y + 32);
+  g.restore();
+}
+
 function drawSlots(g, S, time) {
   const floor = HALL.floorY + 4;
   S.slots.forEach((s, i) => {
@@ -226,11 +249,16 @@ function drawSlots(g, S, time) {
     else if (s.type === 'tokens') drawTokenBooth(g, cx, floor, s, time);
     else if (s.type === 'snack') drawSnackBar(g, cx, floor, s, time, S.snacks);
     else if (s.type === 'jukebox') drawJukebox(g, cx, floor, s, time);
+    else if (s.type === 'pinball') drawPinball(g, cx, floor, s, time);
+    else if (s.type === 'hockey') drawAirHockey(g, cx, floor, s, time);
+    else if (s.type === 'photo') drawPhotoBooth(g, cx, floor, s, time);
+    if (s.type) drawLevel(g, cx, floor - 186, s.level);
     // slot number plate on the floor
     g.fillStyle = sel ? '#ffd84a' : 'rgba(10,30,30,0.55)'; rr(g, cx - 13, floor + 4, 26, 13, 4); g.fill();
     g.fillStyle = sel ? INK : '#bfeee4'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), cx, floor + 11);
   });
   drawSynergies(g, S, time);
+  drawRigCallout(g, S);
 }
 
 function drawSynergies(g, S, time) {
@@ -280,6 +308,23 @@ function neon(g, text, x, y, size, color) {
   g.restore();
 }
 
+// Pixel Palace, the rival across the street: pink facade, its own neon, a line at its door.
+function drawRival(g, S, time) {
+  const x = HALL.right + 56, top = 130, foot = HALL.floorY + 28;
+  g.fillStyle = '#5b2350'; g.fillRect(x, top, 1280 - x, foot - top);
+  g.fillStyle = '#ff4f7b'; g.fillRect(x, top, 1280 - x, 8);
+  g.save(); g.font = '900 17px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = '#ff4f7b'; g.shadowBlur = 12; g.fillStyle = '#ffd1e3';
+  [...'PIXEL'].forEach((ch, k) => g.fillText(ch, x + 30, top + 28 + k * 22));
+  g.restore();
+  g.fillStyle = 'rgba(255,230,150,0.75)'; g.fillRect(x + 8, foot - 92, 44, 64);
+  g.fillStyle = INK; g.fillRect(x + 8, foot - 30, 44, 2);
+  const steal = rivalSteal(S, trendNow(S).hot);
+  const line = steal > 0.1 ? 3 : 1;
+  for (let k = 0; k < line; k++) drawPerson(g, { x: x + 14 + k * 12, y: foot - 2, shirt: ['#ff9f43', '#6c8cff', '#9ad15a'][k], skin: '#d9a878', hair: '#2b1d14', dir: -1, phase: time * 3 + k, state: 'idle', kid: true }, time);
+  tag(g, x + 30, top - 12, steal > 0.1 ? `RIVAL -${Math.round(steal * 100)}%` : 'RIVAL', steal > 0.1 ? '#ff4f5e' : '#d8d2e8', steal > 0.1 ? '#fff' : INK);
+}
+
 // Back-wall signage: the hall's neon name, this week's hot genre, and the last review pinned up.
 function drawWallSigns(g, S, time) {
   rr(g, 560, 102, 400, 62, 12); g.fillStyle = '#1b1226'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffb347'; g.stroke();
@@ -292,6 +337,13 @@ function drawWallSigns(g, S, time) {
   g.lineWidth = 2; g.strokeStyle = susp >= 35 ? '#ff4f5e' : '#3fd6e6'; g.stroke();
   g.fillStyle = '#f5efdc'; g.font = 'bold 11px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(susp > 0 ? `${rank}  ·  ⚠ SUSPICION ${susp}%` : `${rank}  ·  SYNERGIES: ${synergyPairs(S).length} ACTIVE`, 760, 189);
+  // this week's town event and next week's forecast
+  const ev = S.event, en = eventNext(S);
+  if (ev || en) {
+    rr(g, 588, 212, 344, 28, 7); g.fillStyle = ev ? '#ffd84a' : '#241936'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+    g.fillStyle = ev ? INK : '#b9a9cf'; g.font = 'bold 11px "Trebuchet MS", sans-serif';
+    g.fillText(ev ? `THIS WEEK: ${ev.name.toUpperCase()} · ${ev.blurb}` : `NEXT WEEK: ${en.name.toUpperCase()} · ${en.blurb}`, 760, 226.5, 334);
+  }
   const t = trendNow(S), nx = trendNext(S);
   const hot = GENRES[t.hot];
   rr(g, 990, 112, 150, 96, 8); g.fillStyle = '#1b1226'; g.fill(); g.lineWidth = 3; g.strokeStyle = hot.color; g.stroke();
@@ -351,7 +403,7 @@ export function drawScene(g, S, time) {
   }
   if (S.critic) {
     const c = S.critic;
-    drawPerson(g, { ...c, shirt: '#c9a46a', skin: '#f3d3b0', hair: '#5a3a1e', dir: c.state === 'out' ? 1 : -1, y: c.state === 'judge' ? HALL.floorY + 22 : c.y, state: c.state === 'judge' ? 'idle' : 'go' }, time, { hat: '#3a2e22', badge: true, pad: true, coat: '#c9a46a', pants: '#3a2e22', scale: 1.22 });
+    drawPerson(g, { ...c, shirt: '#c9a46a', skin: '#f3d3b0', hair: '#5a3a1e', dir: c.state === 'out' ? 1 : -1, y: c.state === 'judge' ? HALL.floorY + 22 : c.y, state: c.state === 'judge' ? 'idle' : 'go' }, time, { hat: '#3a2e22', badge: true, pad: true, lens: c.state !== 'out', coat: '#c9a46a', pants: '#3a2e22', scale: 1.22 });
     if (!c.thought) bubble(g, c.x, (c.state === 'judge' ? HALL.floorY + 22 : c.y) - 74, c.state === 'judge' ? 'Taking notes…' : 'CRITIC');
   }
   // money in flight and floating labels
