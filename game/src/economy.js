@@ -84,6 +84,7 @@ export function closeMonth(S) {
     month: monthOf(S.day), income: { ...m.income }, cost: { ...m.cost }, net: income - costs, incomeTotal: income, costTotal: costs,
     days: [...m.days], visitors: m.visitors, plays: m.plays, angry: m.angry, worth: netWorth(S), cash: S.cash, rep: S.rep,
     avoidable: diagnose(m), reviews: S.reviews.filter((r) => r.day >= S.day - DAYS_PER_MONTH),
+    machines: S.slots.map((s, i) => ({ i, type: s.type, title: s.board?.title, genre: s.board?.genre, earned: s.earned || 0, plays: s.plays || 0, stale: !!(s.board && s.board.novelty < 0.38), rigged: !!s.rigged, price: s.price })).filter((x) => x.type && x.type !== 'tokens' && x.type !== 'snack'),
   };
 }
 

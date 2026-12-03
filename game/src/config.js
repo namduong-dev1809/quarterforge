@@ -46,7 +46,7 @@ export const PLAY_PRICES = [0.25, 0.5, 0.75, 1, 1.5];
 export const UPGRADE_COST = 220;          // deluxe seat + speakers: cabinet appeal x1.25
 export const SWAP_COST = 60;              // swap a fresh board into an old cabinet
 export const SNACK_PRICE = 3, SNACK_COST = 1, RESTOCK_UNITS = 40;
-export const NOVELTY_DECAY = 0.045;       // per day; under COBWEB the cabinet gathers cobwebs
+export const NOVELTY_DECAY = 0.05;        // per day; under COBWEB the cabinet gathers cobwebs
 export const COBWEB = 0.38;
 export const RIG_TAKE = 1.9;              // rigged cabinets swallow ~2x the quarters
 export const RIG_MOOD = -0.55;

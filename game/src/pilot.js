@@ -21,7 +21,7 @@ export function pilotMorning(S, style = 'good', opts = {}) {
   if (count('tokens') === 0 && free() >= 0 && S.cash > 500) build(S, free(), 'tokens');
   while (S.boards.length && free() >= 0 && S.cash > 420 && roomForCab()) { if (build(S, free(), 'cabinet')) break; }
   if (S.boards.length) {
-    const stale = S.slots.findIndex((s) => isStale(s));
+    const stale = S.slots.findIndex((s, i) => isStale(s) && i !== opts.noSwap);
     if (stale >= 0) swapBoard(S, stale);
   }
   if (count('snack') === 0 && free() >= 0 && S.cash > 900 && S.day > 4) build(S, free(), 'snack');

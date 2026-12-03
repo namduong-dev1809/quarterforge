@@ -59,6 +59,16 @@ export function crewScreen(S) {
   </div>`);
 }
 
+// Which machines carry the hall: lifetime takings per machine, with stale or rigged ones flagged.
+function machineTable(r) {
+  const rows = (r.machines || []).sort((a, b) => b.earned - a.earned).slice(0, 6);
+  if (!rows.length) return '';
+  const top = Math.max(1, ...rows.map((m) => m.earned));
+  return `<div class="machines"><b>Machines, lifetime takings</b>${rows.map((m) => `<div class="mrow"><span class="dot" style="background:${m.genre ? GENRES[m.genre].color : '#e04f8c'}"></span>
+    <span class="mn">${m.title || 'Claw Crane'}${m.stale ? ' <em>cobwebs</em>' : ''}${m.rigged ? ' <em class="r">rigged</em>' : ''}</span>
+    <span class="mbar"><i style="width:${(m.earned / top) * 100}%"></i></span><b>${money(m.earned)}</b></div>`).join('')}</div>`;
+}
+
 export function ledgerScreen(S, report, final) {
   const r = report || closeMonth(S);
   const inc = r.income, c = r.cost;
@@ -75,9 +85,10 @@ export function ledgerScreen(S, report, final) {
       <div><small>Net</small><b style="color:${r.net >= 0 ? '#2f9d6a' : '#c0283c'}">${money(r.net)}</b></div><div><small>Visitors · plays</small><b style="font-size:20px">${r.visitors.toLocaleString("en-US")} · ${r.plays.toLocaleString("en-US")}</b></div>
       <div><small>Net worth · goal</small><b>${money(r.worth)}</b> <span style="font-size:12px">/ ${money(GOAL_WORTH)}</span></div></div>
     <div class="ledger-cols">
-      <table class="ltable"><tr><td colspan="2"><b>INCOME</b></td></tr>
+      <div><table class="ltable"><tr><td colspan="2"><b>INCOME</b></td></tr>
         <tr><td>Cabinet plays</td><td>${money(inc.plays)}</td></tr><tr><td>Claw crane</td><td>${money(inc.claw)}</td></tr><tr><td>Snack bar</td><td>${money(inc.snacks)}</td></tr>
         <tr class="total"><td>Total</td><td>${money(r.incomeTotal)}</td></tr></table>
+      ${machineTable(r)}</div>
       <table class="ltable"><tr><td colspan="2"><b>COSTS</b></td></tr>
         <tr><td>Rent</td><td>${money(c.rent)}</td></tr><tr><td>Wages</td><td>${money(c.wages)}</td></tr><tr><td>Power</td><td>${money(c.power)}</td></tr>
         <tr><td>Repairs</td><td>${money(c.repairs)}</td></tr><tr><td>Builds + upgrades</td><td>${money(c.builds)}</td></tr><tr><td>Game dev</td><td>${money(c.dev)}</td></tr><tr><td>Snack stock</td><td>${money(c.stock)}</td></tr>

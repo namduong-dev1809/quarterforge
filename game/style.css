@@ -111,7 +111,7 @@ button.rig { background: #ffb3ba; } button.rig.on { background: var(--red); colo
 .visitor { border: 2px solid var(--ink); border-radius: 8px; padding: 3px 6px; font-size: 11px; background: #fffaf0; }
 .visitor b { font-size: 12px; }
 
-.ledger-sheet { left: 120px; top: 70px; width: 1040px; height: 660px; }
+.ledger-sheet { left: 120px; top: 70px; width: 1040px; }
 .ledger-cols { display: grid; grid-template-columns: 300px 300px 1fr; gap: 18px; margin-top: 10px; }
 .ltable { width: 100%; border-collapse: collapse; font-size: 14px; }
 .ledger-cols > * { align-self: start; }
@@ -130,5 +130,14 @@ button.rig { background: #ffb3ba; } button.rig.on { background: var(--red); colo
 .chart i.neg { background: var(--red); }
 .chart .zero { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--ink); }
 .reviews div { font-size: 13px; margin-top: 3px; }
+.machines { margin-top: 12px; font-size: 12.5px; }
+.mrow { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.mrow .dot { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid var(--ink); flex: none; }
+.mrow .mn { width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mrow em { font-style: normal; font-size: 10px; background: #d8d2c2; border-radius: 4px; padding: 0 3px; }
+.mrow em.r { background: var(--red); color: #fff; }
+.mrow .mbar { flex: 1; height: 9px; background: #e2d8ee; border-radius: 4px; overflow: hidden; border: 1.5px solid var(--ink); }
+.mrow .mbar i { display: block; height: 100%; background: #2f9d6a; }
+.mrow b { width: 58px; text-align: right; }
 .end-sheet { left: 300px; top: 150px; width: 680px; text-align: center; }
 .end-sheet h2 { font-size: 40px; }

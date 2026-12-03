@@ -34,7 +34,7 @@ export function stageShot(name, seed) {
   if (name === 'floor') {
     // the greedy temptation: rig the busiest cabinet on critic morning and get caught
     const plan = {
-      keep: 6,
+      keep: 6, noSwap: 0,
       morning: (s) => {
         if (s.day === 12) {
           const best = s.slots.map((x, i) => [x, i]).filter(([x]) => x.type === 'cabinet').sort((a, b) => b[0].plays - a[0].plays)[0];
