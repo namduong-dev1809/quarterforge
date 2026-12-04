@@ -66,8 +66,8 @@ export function expectedVisitors(S, rep = S.rep, ignoreSuspicion = false) {
   for (const s of S.slots) {
     if (s.type === 'cabinet' && s.board) appeal += 0.5 + s.board.q * (0.4 + 0.6 * s.board.novelty) * trendMult(S, s.board.genre);
     else if (ATTRACTIONS[s.type]) appeal += (s.type === 'claw' ? 1.1 : 0.9) * levelMult(s);
-    else if (s.type === 'jukebox') appeal += 0.45;
-    else if (s.type) appeal += 0.25;
+    else if (s.type === 'jukebox') appeal += 0.45 * levelMult(s);
+    else if (s.type) appeal += 0.25 * levelMult(s);
   }
   const weekday = S.day % DAYS_PER_WEEK;
   const weekend = weekday >= 4 ? 1.3 : 1;

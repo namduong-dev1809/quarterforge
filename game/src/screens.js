@@ -1,7 +1,7 @@
 // Full screens over the hall: the title, the crew + visitors view, the month's profit ledger and
 // the end of the run.
 
-import { STAFF, GENRES, COHORTS, COHORT_KEYS, GOAL_WORTH, LAST_DAY } from './config.js';
+import { STAFF, GENRES, BUILDINGS, COHORTS, COHORT_KEYS, GOAL_WORTH, LAST_DAY } from './config.js';
 import { money, stars } from './hud.js';
 import { drawPerson } from './sprites.js';
 import { monthOf, netWorth, closeMonth } from './economy.js';
@@ -22,7 +22,7 @@ export function titleScreen() {
       <div class="pills"><span>8 Machines</span><span>18 Upgrades</span><span>5 Genres</span><span>4 Crowds</span><span>9 Town Events</span><span>1 Rival Hall</span><span>84 Days</span></div>
       <div class="loop"><span>Code a game</span><span>→ Build & pair</span><span>→ Price it</span><span>→ Chase the trend</span><span>→ Don't rig it…</span></div>
       <button class="start" data-act="start">▶ Open the Hall</button>
-      <div class="keys">Mouse: cards, slots, buttons · 1-5 build · [ ] price · X rig · U/O upgrade · G start game · Space pause · F speed · L ledger · C crew</div>
+      <div class="keys">Mouse: cards, slots, buttons · 1-8 build · [ ] price · X rig · U/O upgrade · V level · W swap · S restock · G start game · Space pause · F speed · L ledger · C crew</div>
       <div class="keys">Goal: net worth ${money(GOAL_WORTH)} by day ${LAST_DAY}. Three closing times in the red and the bank takes the keys.</div>
     </div>`);
 }
@@ -81,7 +81,7 @@ function machineTable(r) {
   if (!rows.length) return '';
   const top = Math.max(1, ...rows.map((m) => m.earned));
   return `<div class="machines"><b>Machines, lifetime takings</b>${rows.map((m) => `<div class="mrow"><span class="dot" style="background:${m.genre ? GENRES[m.genre].color : '#e04f8c'}"></span>
-    <span class="mn">${m.title || 'Claw Crane'}${m.stale ? ' <em>cobwebs</em>' : ''}${m.rigged ? ' <em class="r">rigged</em>' : ''}</span>
+    <span class="mn">${m.title || BUILDINGS[m.type]?.name || 'Claw Crane'}${m.stale ? ' <em>cobwebs</em>' : ''}${m.rigged ? ' <em class="r">rigged</em>' : ''}</span>
     <span class="mbar"><i style="width:${(m.earned / top) * 100}%"></i></span><b>${money(m.earned)}</b></div>`).join('')}</div>`;
 }
 
@@ -89,9 +89,10 @@ export function ledgerScreen(S, report, final) {
   const r = report || closeMonth(S);
   const inc = r.income, c = r.cost;
   const days = r.days;
-  const max = Math.max(60, ...days.map((d) => Math.abs(d.net)));
-  const neg = Math.max(0, ...days.map((d) => -d.net));
-  const zero = 170 * (neg / (max + neg || 1));
+  const posMax = Math.max(60, ...days.map((d) => d.net));
+  const negMax = Math.max(0, ...days.map((d) => -d.net));
+  const span = posMax + negMax || 1;
+  const zero = 170 * (negMax / span);
   const av = r.avoidable.filter((a) => a.amount > 0);
   const worst = days.length ? days.reduce((a, b) => (b.net < a.net ? b : a)) : null;
   const grade = r.grade || (r.net >= 1500 ? 'A' : r.net >= 400 ? 'B' : r.net >= 0 ? 'C' : 'D');
@@ -116,7 +117,7 @@ export function ledgerScreen(S, report, final) {
         <tr><td>Repairs</td><td>${money(c.repairs)}</td></tr><tr><td>Builds + upgrades</td><td>${money(c.builds)}</td></tr><tr><td>Game dev</td><td>${money(c.dev)}</td></tr><tr><td>Snack stock</td><td>${money(c.stock)}</td></tr>
         <tr class="total"><td>Total</td><td>${money(r.costTotal)}</td></tr></table>
       <div><b>Net per day</b>${worst ? ` <span class="muted" style="color:#6b5a7f">worst: day ${worst.day + 1}, ${money(worst.net)}</span>` : ''}
-        <div class="chart"><div class="zero" style="bottom:${zero}px"></div>${days.map((d) => `<i class="${d.net < 0 ? 'neg' : ''}" style="height:${Math.abs(d.net) / (max + neg) * 170}px;margin-bottom:${d.net < 0 ? zero - Math.abs(d.net) / (max + neg) * 170 : zero}px"></i>`).join('')}</div>
+        <div class="chart"><div class="zero" style="bottom:${zero}px"></div><span class="ytick" style="top:2px">+${money(posMax)}</span><span class="ytick" style="bottom:${Math.max(2, zero - 7)}px">$0</span>${negMax > 0 ? `<span class="ytick" style="bottom:2px">-${money(negMax)}</span>` : ''}${days.map((d) => `<i class="${d.net < 0 ? 'neg' : ''}" style="height:${Math.abs(d.net) / span * 170}px;margin-bottom:${d.net < 0 ? zero - Math.abs(d.net) / span * 170 : zero}px"></i>`).join('')}</div>
         <div class="reviews"><b>Coin Courier reviews</b>${(r.reviews || []).slice(0, 4).map((v) => `<div>Day ${v.day + 1}: <span style="color:#c9971a">${stars(v.stars)}</span> "${v.headline}"</div>`).join('') || '<div class="muted">No review yet.</div>'}</div>
       </div>
     </div>

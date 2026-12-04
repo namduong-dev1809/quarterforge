@@ -221,9 +221,12 @@ export function drawSnackBar(g, cx, floor, slot, time, snacks) {
   if (snacks > 0) {
     box(g, x + 18, y + 44, 16, 14, '#ff4f7b', 2); g.fillStyle = '#ffd84a'; for (let k = 0; k < 4; k++) g.fillRect(x + 19 + k * 4, y + 36, 2.5, 9);
     box(g, x + 62, y + 38, 13, 20, '#3fd6e6', 2); g.fillStyle = INK; g.fillRect(x + 69, y + 30, 2, 9);
-  } else { g.fillStyle = '#ffe9a8'; g.font = 'bold 10px sans-serif'; g.fillText('SOLD OUT', cx, y + 50); }
-  g.fillStyle = '#ffe9a8'; g.font = 'bold 10px sans-serif'; g.fillText(`stock ${snacks}`, cx, y + 82);
-  g.fillText('$4 fries', cx, y + 98);
+  } else { g.fillStyle = '#ffe9a8'; g.font = 'bold 10px sans-serif'; g.fillText('SOLD OUT', cx, y + 66); }
+  // stock & price badges on upper awning/fascia (above customer heads)
+  rr(g, cx - 32, y + 26, 64, 15, 4); g.fillStyle = 'rgba(27,18,38,0.88)'; g.fill();
+  g.fillStyle = '#ffe9a8'; g.font = 'bold 10px sans-serif'; g.fillText(`stock ${snacks}`, cx, y + 34);
+  rr(g, cx - 26, y + 43, 52, 14, 4); g.fillStyle = 'rgba(27,18,38,0.85)'; g.fill();
+  g.fillStyle = '#ffd84a'; g.fillText('$4 fries', cx, y + 50);
 }
 
 export function drawJukebox(g, cx, floor, slot, time) {

@@ -103,7 +103,7 @@ button.rig { background: #ffb3ba; } button.rig.on { background: var(--red); colo
 .sheet h2 { margin: 0; font-size: 26px; }
 .sheet .kicker { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #8a4fd0; font-weight: 800; }
 
-.title-logo { position: absolute; left: 370px; top: 76px; width: 780px; text-align: center; }
+.title-logo { position: absolute; left: 370px; top: 64px; width: 780px; text-align: center; background: rgba(20,12,32,0.82); border: 3px solid #ffd84a; border-radius: 16px; padding: 14px 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); }
 .title-logo h1 { margin: 4px 0 0; font-size: 82px; line-height: 0.94; letter-spacing: 3px; color: var(--gold); text-shadow: 5px 5px 0 var(--ink), 0 0 24px #ff8a3d; -webkit-text-stroke: 3px var(--ink); font-weight: 900; }
 .title-logo .tag { display: inline-block; margin-top: 6px; font-size: 20px; font-weight: 800; background: var(--pink); color: #fff; border: 3px solid var(--ink); border-radius: 10px; padding: 3px 14px; box-shadow: 4px 4px 0 var(--ink); }
 .title-logo p { margin: 10px auto 0; font-size: 16px; max-width: 640px; color: var(--cream); text-shadow: 2px 2px 0 var(--ink); line-height: 1.35; }
@@ -164,8 +164,9 @@ button.rig { background: #ffb3ba; } button.rig.on { background: var(--red); colo
 .avoid ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
 .chart { display: flex; align-items: flex-end; gap: 3px; height: 170px; border-bottom: 3px solid var(--ink); position: relative; margin-top: 6px; }
 .chart i { flex: 1; background: #2f9d6a; border: 1.5px solid var(--ink); border-bottom: none; border-radius: 3px 3px 0 0; }
-.chart i.neg { background: var(--red); }
+.chart i.neg { background: var(--red); border-radius: 0 0 3px 3px; border-top: none; border-bottom: 1.5px solid var(--ink); }
 .chart .zero { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--ink); }
+.chart .ytick { position: absolute; left: 3px; font-size: 9.5px; font-weight: 800; color: #5b4b70; background: rgba(245,239,220,0.88); padding: 0 3px; border-radius: 3px; pointer-events: none; z-index: 2; }
 .reviews div { font-size: 13px; margin-top: 3px; }
 .machines { margin-top: 12px; font-size: 12.5px; }
 .mrow { display: flex; align-items: center; gap: 6px; margin-top: 3px; }

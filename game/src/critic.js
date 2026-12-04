@@ -9,7 +9,7 @@ import { logEvent } from './state.js';
 export function criticDue(S) { return S.day % DAYS_PER_WEEK === CRITIC_WEEKDAY; }
 
 export function stepCritic(S, dt) {
-  if (criticDue(S) && !S.critic && !S.criticDone && S.t > 0.56) {
+  if (criticDue(S) && !S.critic && !S.criticDone && S.t > 0.44) {
     const machines = S.slots.map((s, i) => [s, i]).filter(([s]) => s.type === 'cabinet' && s.board);
     if (!machines.length) { S.criticDone = true; return; }
     const rigged = machines.find(([s]) => s.rigged);
@@ -23,10 +23,10 @@ export function stepCritic(S, dt) {
   c.phase += dt * 5;
   if (c.state === 'in' || c.state === 'out') {
     const d = c.tx - c.x;
-    const step = 90 * dt;
+    const step = 125 * dt;
     if (Math.abs(d) <= step) {
       c.x = c.tx;
-      if (c.state === 'in') { c.state = 'judge'; c.timer = 3.2; }
+      if (c.state === 'in') { c.state = 'judge'; c.timer = 2.4; }
       else { S.critic = null; S.criticDone = true; }
     } else c.x += Math.sign(d) * step;
   } else if (c.state === 'judge') {

@@ -138,7 +138,7 @@ function drawBackroom(g, S, time) {
       drawPerson(g, { x: dx + 20, y: dy + 34, shirt: '#3a7bd5', skin: ['#d9a878', '#f3d3b0', '#a8714a'][k], hair: ['#1c1c28', '#c98b3a'][k], dir: 1, phase: 0, state: 'sit' }, time);
       g.fillStyle = '#ff4f7b'; g.fillRect(dx + 10, dy - 18 + 34 - 34, 20, 4); // headphones band
       g.fillStyle = '#f5f1e6'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center';
-      g.fillText(d.name, dx + 20, dy - 60 + 2);
+      g.fillText(d.name, dx + 20, dy + 14);
     } else {
       g.fillStyle = 'rgba(245,241,230,0.6)'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillText('empty desk', dx + 20, dy + 14);
     }
@@ -252,7 +252,7 @@ function drawSlots(g, S, time) {
     else if (s.type === 'pinball') drawPinball(g, cx, floor, s, time);
     else if (s.type === 'hockey') drawAirHockey(g, cx, floor, s, time);
     else if (s.type === 'photo') drawPhotoBooth(g, cx, floor, s, time);
-    if (s.type) drawLevel(g, cx, floor - 186, s.level);
+    if (s.type) drawLevel(g, cx + 26, floor - 188, s.level);
     // slot number plate on the floor
     g.fillStyle = sel ? '#ffd84a' : 'rgba(10,30,30,0.55)'; rr(g, cx - 13, floor + 4, 26, 13, 4); g.fill();
     g.fillStyle = sel ? INK : '#bfeee4'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), cx, floor + 11);
@@ -264,7 +264,7 @@ function drawSlots(g, S, time) {
 function drawSynergies(g, S, time) {
   const pairs = synergyPairs(S);
   if (!pairs.length) return;
-  const baseY = HALL.floorY - 178;
+  const baseY = HALL.floorY - 208;
   g.save();
   for (const pair of pairs) {
     const x1 = slotX(pair.left) + 18, x2 = slotX(pair.right) - 18, mx = (x1 + x2) / 2;
@@ -310,19 +310,20 @@ function neon(g, text, x, y, size, color) {
 
 // Pixel Palace, the rival across the street: pink facade, its own neon, a line at its door.
 function drawRival(g, S, time) {
-  const x = HALL.right + 56, top = 130, foot = HALL.floorY + 28;
+  const x = HALL.right + 42, top = 130, foot = HALL.floorY + 28, cx = x + (1280 - x) / 2;
   g.fillStyle = '#5b2350'; g.fillRect(x, top, 1280 - x, foot - top);
   g.fillStyle = '#ff4f7b'; g.fillRect(x, top, 1280 - x, 8);
-  g.save(); g.font = '900 17px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.save(); g.font = '900 14px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.shadowColor = '#ff4f7b'; g.shadowBlur = 12; g.fillStyle = '#ffd1e3';
-  [...'PIXEL'].forEach((ch, k) => g.fillText(ch, x + 30, top + 28 + k * 22));
+  g.fillText('PIXEL', cx, top + 24);
+  g.fillText('PALACE', cx, top + 42);
   g.restore();
-  g.fillStyle = 'rgba(255,230,150,0.75)'; g.fillRect(x + 8, foot - 92, 44, 64);
-  g.fillStyle = INK; g.fillRect(x + 8, foot - 30, 44, 2);
+  g.fillStyle = 'rgba(255,230,150,0.75)'; g.fillRect(x + 12, foot - 92, 48, 64);
+  g.fillStyle = INK; g.fillRect(x + 12, foot - 30, 48, 2);
   const steal = rivalSteal(S, trendNow(S).hot);
   const line = steal > 0.1 ? 3 : 1;
-  for (let k = 0; k < line; k++) drawPerson(g, { x: x + 14 + k * 12, y: foot - 2, shirt: ['#ff9f43', '#6c8cff', '#9ad15a'][k], skin: '#d9a878', hair: '#2b1d14', dir: -1, phase: time * 3 + k, state: 'idle', kid: true }, time);
-  tag(g, x + 30, top - 12, steal > 0.1 ? `RIVAL -${Math.round(steal * 100)}%` : 'RIVAL', steal > 0.1 ? '#ff4f5e' : '#d8d2e8', steal > 0.1 ? '#fff' : INK);
+  for (let k = 0; k < line; k++) drawPerson(g, { x: x + 18 + k * 14, y: foot - 2, shirt: ['#ff9f43', '#6c8cff', '#9ad15a'][k], skin: '#d9a878', hair: '#2b1d14', dir: -1, phase: time * 3 + k, state: 'idle', kid: true }, time);
+  tag(g, cx, top - 12, `RIVAL -${Math.round(steal * 100)}%`, steal > 0.1 ? '#ff4f5e' : '#d8d2e8', steal > 0.1 ? '#fff' : INK);
 }
 
 // Back-wall signage: the hall's neon name, this week's hot genre, and the last review pinned up.

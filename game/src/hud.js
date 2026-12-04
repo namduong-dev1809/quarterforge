@@ -145,10 +145,11 @@ function updateInspector(S) {
       <button data-act="coop" ${s.coop ? 'disabled' : ''}>${s.coop ? 'Co-op ✓' : `Co-op Deck $${COOP_COST}`}</button>
       ${lvlBtn(s)}<button data-act="sell">Sell</button></div>`);
   } else {
-    const extra = s.type === 'snack' ? `<div class="kv"><span>Stock</span><b>${S.snacks}</b><span>Clerk</span><b>${S.staff.clerk.length ? 'restocks nightly' : 'none: restock by hand'}</b></div><div class="btns"><button data-act="restock">Restock ${RESTOCK_UNITS} for $${RESTOCK_UNITS * SNACK_COST} (S)</button><button data-act="sell">Sell</button></div>`
-      : ATTRACTIONS[s.type] ? `<div class="kv"><span>Price</span><b>$${ATTRACTIONS[s.type].price.toFixed(2)}</b><span>Level</span><b>Lv${s.level || 1}</b><span>Plays</span><b>${s.plays}</b><span>Earned</span><b>${money(s.earned)}</b></div><div class="btns">${lvlBtn(s)}<button data-act="sell">Sell</button></div>`
-      : s.type === 'jukebox' ? `<div class="kv"><span>Effect</span><b>+mood · +2s queue</b><span>Novelty</span><b>-25% decay</b></div><div class="btns"><button data-act="sell">Sell</button></div>`
-      : `<div class="kv"><span>Effect</span><b>+35% spend</b><span>Neighbor</span><b>+15% pull</b></div><div class="btns"><button data-act="sell">Sell</button></div>`;
+    const lvl = s.level || 1;
+    const extra = s.type === 'snack' ? `<div class="kv"><span>Stock</span><b>${S.snacks}</b><span>Level</span><b>Lv${lvl} (+${(lvl - 1) * 10}% impulse)</b><span>Clerk</span><b>${S.staff.clerk.length ? 'restocks nightly' : 'none: restock by hand'}</b></div><div class="btns"><button data-act="restock">Restock ${RESTOCK_UNITS} for $${RESTOCK_UNITS * SNACK_COST} (S)</button>${lvlBtn(s)}<button data-act="sell">Sell</button></div>`
+      : ATTRACTIONS[s.type] ? `<div class="kv"><span>Price</span><b>$${ATTRACTIONS[s.type].price.toFixed(2)}</b><span>Level</span><b>Lv${lvl}</b><span>Plays</span><b>${s.plays}</b><span>Earned</span><b>${money(s.earned)}</b></div><div class="btns">${lvlBtn(s)}<button data-act="sell">Sell</button></div>`
+      : s.type === 'jukebox' ? `<div class="kv"><span>Effect</span><b>+mood · +${1 + lvl}s queue</b><span>Novelty</span><b>-25% decay</b><span>Level</span><b>Lv${lvl}</b></div><div class="btns">${lvlBtn(s)}<button data-act="sell">Sell</button></div>`
+      : `<div class="kv"><span>Effect</span><b>+${35 + (lvl - 1) * 5}% spend</b><span>Neighbor</span><b>+15% pull</b><span>Level</span><b>Lv${lvl}</b></div><div class="btns">${lvlBtn(s)}<button data-act="sell">Sell</button></div>`;
     set('inspector', `<h4>${B.name}</h4><div class="sub">Slot ${sel.i + 1} · ${B.blurb}</div>${synHtml}${extra}`);
   }
 }

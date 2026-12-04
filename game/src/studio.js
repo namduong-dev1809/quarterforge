@@ -17,7 +17,19 @@ const TITLE_WORDS = {
 
 export function makeBoard(S, genre, q, title) {
   const [a, b] = TITLE_WORDS[genre];
-  return { id: S.nextId++, genre, q, novelty: 1, title: title || `${S.rng.pick(a)} ${S.rng.pick(b)}` };
+  let name = title;
+  if (!name) {
+    const used = new Set([
+      ...(S.slots || []).map((s) => s.board?.title).filter(Boolean),
+      ...(S.boards || []).map((x) => x.title).filter(Boolean),
+    ]);
+    for (let k = 0; k < 24; k++) {
+      const cand = `${S.rng.pick(a)} ${S.rng.pick(b)}`;
+      if (!used.has(cand)) { name = cand; break; }
+    }
+    if (!name) name = `${S.rng.pick(a)} ${S.rng.pick(b)}`;
+  }
+  return { id: S.nextId++, genre, q, novelty: 1, title: name };
 }
 
 export function canStartProject(S) {
